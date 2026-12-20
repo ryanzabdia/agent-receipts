@@ -131,6 +131,14 @@ def test_excluded_counts():
     assert excluded_counts("12 passed in 0.5s") == {}
 
 
+def test_generated_files_are_not_changes():
+    from agent_receipts.gitutil import is_generated
+    assert is_generated("shop/__pycache__/pricing.cpython-312.pyc")
+    assert is_generated(".pytest_cache/v/cache/nodeids")
+    assert is_generated("web/node_modules/x/index.js")
+    assert not is_generated("shop/pricing.py")
+    assert not is_generated("docs/coverage.md")
+
 
 def test_long_task_names_are_accepted():
     assert claims.validate({"task": "x" * 150, "claims": [{"id": "a", "type": "judgment", "text": "y"}]}) == []

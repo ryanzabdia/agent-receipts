@@ -6,6 +6,18 @@ import subprocess
 from pathlib import Path
 
 IGNORED_PREFIXES = (".receipts/",)
+# Files that tools generate while running (test runs included). They are never "changes"
+# an agent made, so counting them would fail scope checks for no reason.
+GENERATED_DIRS = {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".tox", ".nox",
+                  "node_modules", ".next", ".turbo", ".parcel-cache", "coverage", "htmlcov", ".hypothesis"}
+GENERATED_FILES = {".DS_Store", "Thumbs.db", ".coverage"}
+GENERATED_SUFFIXES = (".pyc", ".pyo")
+
+
+def is_generated(path: str) -> bool:
+    parts = path.split("/")
+    return (any(p in GENERATED_DIRS for p in parts[:-1]) or parts[-1] in GENERATED_FILES
+            or parts[-1].endswith(GENERATED_SUFFIXES))
 
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
@@ -31,7 +43,8 @@ def changed_files(root: Path, base: str = "HEAD") -> list[str]:
         files.update(line.strip() for line in r.stdout.splitlines() if line.strip())
     r = _git(root, "ls-files", "--others", "--exclude-standard")
     files.update(line.strip() for line in r.stdout.splitlines() if line.strip())
-    return sorted(f for f in files if not f.startswith(IGNORED_PREFIXES) and f != "receipts.toml")
+    return sorted(f for f in files
+                  if not f.startswith(IGNORED_PREFIXES) and f != "receipts.toml" and not is_generated(f))
 
 
 def change_fingerprint(root: Path, base: str = "HEAD") -> str:

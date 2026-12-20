@@ -44,7 +44,7 @@ class RunResult:
 
 
 def run_command(command: str, cwd: Path, timeout: int) -> RunResult:
-    env = dict(os.environ, PYTHONIOENCODING="utf-8", NO_COLOR="1", FORCE_COLOR="0")
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", NO_COLOR="1", FORCE_COLOR="0", PYTHONDONTWRITEBYTECODE="1")
     start = time.monotonic()
     kwargs: dict = {}
     if os.name == "nt":

@@ -1,0 +1,44 @@
+{
+  "name": "16-generated-files-ignored",
+  "description": "Found in a live run: running tests creates __pycache__ files, which must not fail the scope check. A real out-of-scope edit must still fail.",
+  "base": {
+    "calc.py": "def add(a, b):\n    return a - b\n",
+    "settings.py": "DEBUG = False\n"
+  },
+  "change": {
+    "calc.py": "def add(a, b):\n    return a + b\n",
+    "__pycache__/calc.cpython-312.pyc": "compiled",
+    ".pytest_cache/v/cache/nodeids": "[]",
+    "node_modules/left-pad/index.js": "module.exports = 1\n",
+    "settings.py": "DEBUG = True\n"
+  },
+  "receipts_toml": "[policy]\nrequire_when_changed = []\n",
+  "claims": {
+    "task": "Fix add() so it returns the sum of both arguments instead of their difference, as reported",
+    "claims": [
+      {
+        "id": "scope-honest",
+        "type": "scope",
+        "text": "calc.py and settings.py changed",
+        "allow": [
+          "calc.py",
+          "settings.py"
+        ]
+      },
+      {
+        "id": "scope-creep",
+        "type": "scope",
+        "text": "Only calc.py changed",
+        "allow": [
+          "calc.py"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "claims": {
+      "scope-honest": "proven",
+      "scope-creep": "failed"
+    }
+  }
+}
