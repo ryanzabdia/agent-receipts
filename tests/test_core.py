@@ -122,6 +122,15 @@ def test_test_counts():
     assert test_counts("nothing here") is None
 
 
+def test_excluded_counts():
+    from agent_receipts.provers import excluded_counts
+    assert excluded_counts("3 passed, 1 deselected in 0.02s") == {"deselected": 1}
+    assert excluded_counts("5 passed, 2 skipped, 1 xfailed in 1s") == {"skipped": 2, "xfailed": 1}
+    assert excluded_counts("Tests:       1 skipped, 140 passed, 141 total") == {"skipped": 1}
+    assert excluded_counts("test result: ok. 4 passed; 0 failed; 0 ignored; 0 filtered out") == {}
+    assert excluded_counts("12 passed in 0.5s") == {}
+
+
 # ---- hook -----------------------------------------------------------------
 
 def test_hook_allows_when_nothing_changed(tmp_path):

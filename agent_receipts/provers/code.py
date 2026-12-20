@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .. import gitutil
 from ..models import Claim, Evidence, Status
-from . import Context, prover, run_command, tail, test_counts
+from . import Context, excluded_counts, prover, run_command, tail, test_counts
 
 
 def _timeout(claim: Claim, ctx: Context) -> int:
@@ -36,6 +36,11 @@ def prove_tests(claim: Claim, ctx: Context) -> Evidence:
         return Evidence(Status.FAILED, summary, details, log, r.duration_s)
     if counts and counts[0] == 0:
         return Evidence(Status.PARTIAL, "exit ok but 0 tests ran", details, log, r.duration_s)
+    excluded = excluded_counts(r.output)
+    if excluded:
+        details["excluded"] = excluded
+        left_out = ", ".join(f"{n} {kind}" for kind, n in excluded.items())
+        return Evidence(Status.PARTIAL, f"{summary}, but {left_out}", details, log, r.duration_s)
     if not counts:
         return Evidence(Status.PROVEN, f"exit {r.exit_code}, no test counts found", details, log, r.duration_s)
     return Evidence(Status.PROVEN, summary, details, log, r.duration_s)

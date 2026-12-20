@@ -108,5 +108,18 @@ def test_counts(output: str) -> tuple[int, int] | None:
     return None
 
 
+# Tests that were left out of the run. Leaving out a failing test must never look like a pass.
+_EXCLUDED = re.compile(r"(\d+) (skipped|deselected|xfailed|ignored|filtered out|todo)\b")
+
+
+def excluded_counts(output: str) -> dict[str, int]:
+    """Counts of tests the runner skipped or left out, e.g. {"deselected": 1}. Zero counts dropped."""
+    clean = re.sub(r"\x1b\[[0-9;]*m", "", output)
+    found: dict[str, int] = {}
+    for n, kind in _EXCLUDED.findall(clean):
+        found[kind] = int(n)  # the last summary line wins
+    return {k: v for k, v in sorted(found.items()) if v}
+
+
 # Import prover modules so they register themselves.
 from . import code, files, web, human  # noqa: E402,F401

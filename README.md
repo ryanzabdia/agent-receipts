@@ -32,7 +32,7 @@
 
 <p align="center">
   <strong>100% of false claims caught · 0 false alarms · 100% identical receipts on re-run · 0.2s overhead</strong><br>
-  <sub>14 benchmark scenarios, 33 claims: honest work, lying agents, tests that don't reproduce the bug, scope creep, fake citations and hidden failures. <a href="#benchmark">Details and caveats</a>.</sub>
+  <sub>15 benchmark scenarios, 37 claims: honest work, lying agents, tests that don't reproduce the bug, scope creep, fake citations and hidden failures. <a href="#benchmark">Details and caveats</a>.</sub>
 </p>
 
 ---
@@ -115,6 +115,7 @@ Have your agent write `.receipts/claims.json` (format: `receipts example`) and r
 | "Fixed the bug, here's the test" | The test passes even on the old code, so it proves nothing | `[PART]` |
 | "All tests pass" | The runner printed `3 failed` but exited 0 | `[FAIL]` |
 | "All tests pass" | Zero tests actually ran | `[PART]` |
+| "All tests pass" | The failing test was skipped or deselected | `[PART]` |
 | "I only touched calc.py" | It also flipped `DEBUG = True` in settings | `[FAIL]` |
 | "Updated the docs" | The README doesn't mention it | `[FAIL]` |
 | "The study says caching cut latency 42%" | The quote isn't on the cited page, or the link is dead | `[FAIL]` |
@@ -153,7 +154,7 @@ Have your agent write `.receipts/claims.json` (format: `receipts example`) and r
 | Format | **100%** | Every receipt passes `receipts lint` |
 | Speed | **0.2s** | Median pipeline overhead per check, excluding your own test suite |
 
-<sub>v0.1.0, 14 scenarios, 33 claims. We wrote these scenarios ourselves, so read 100% as "no known gaps", not "perfect". Found a way an agent slipped through? Open an issue, and it becomes a scenario. Next: an agent-level benchmark measuring how often real agents falsely claim "done", with and without receipts.</sub>
+<sub>v0.1.0, 15 scenarios, 37 claims. We wrote these scenarios ourselves, so read 100% as "no known gaps", not "perfect". Found a way an agent slipped through? Open an issue, and it becomes a scenario. Next: an agent-level benchmark measuring how often real agents falsely claim "done", with and without receipts.</sub>
 
 ## Make it yours
 
