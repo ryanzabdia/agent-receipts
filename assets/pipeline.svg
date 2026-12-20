@@ -1,46 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 170" width="1000" height="170" role="img" aria-label="The fixed seven-stage pipeline: config, load, validate, policy, prove, render, record">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 190" width="1000" height="190" role="img" aria-label="The fixed seven-stage pipeline: 1 config reads receipts.toml, 2 load reads claims.json, 3 validate checks the schema, 4 policy adds required claims, 5 prove runs every check, 6 render builds the receipt, 7 record writes the evidence and ledger.">
   <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M0 0L10 5L0 10z" fill="#2b2620"/>
     </marker>
   </defs>
-  <rect width="1000" height="170" rx="10" fill="#efe6d4"/>
-  <g font-family="'Courier New',Courier,monospace" text-anchor="middle">
+  <rect width="1000" height="190" rx="10" fill="#efe6d4"/>
+  <g text-anchor="middle">
     <g fill="#fbf8f1" stroke="#2b2620" stroke-width="1.5">
-      <rect x="20" y="36" width="114" height="66" rx="3"/>
-      <rect x="157" y="36" width="114" height="66" rx="3"/>
-      <rect x="294" y="36" width="114" height="66" rx="3"/>
-      <rect x="431" y="36" width="114" height="66" rx="3"/>
-      <rect x="568" y="36" width="114" height="66" rx="3" stroke-width="3"/>
-      <rect x="705" y="36" width="114" height="66" rx="3"/>
-      <rect x="842" y="36" width="138" height="66" rx="3"/>
+      <rect x="12" y="28" width="126" height="92" rx="4"/>
+      <rect x="153" y="28" width="126" height="92" rx="4"/>
+      <rect x="294" y="28" width="126" height="92" rx="4"/>
+      <rect x="435" y="28" width="126" height="92" rx="4"/>
+      <rect x="576" y="28" width="126" height="92" rx="4" stroke-width="3"/>
+      <rect x="717" y="28" width="126" height="92" rx="4"/>
+      <rect x="858" y="28" width="130" height="92" rx="4"/>
     </g>
     <g stroke="#2b2620" stroke-width="1.5" marker-end="url(#arrow)">
-      <line x1="134" y1="69" x2="155" y2="69"/>
-      <line x1="271" y1="69" x2="292" y2="69"/>
-      <line x1="408" y1="69" x2="429" y2="69"/>
-      <line x1="545" y1="69" x2="566" y2="69"/>
-      <line x1="682" y1="69" x2="703" y2="69"/>
-      <line x1="819" y1="69" x2="840" y2="69"/>
+      <line x1="139" y1="74" x2="151" y2="74"/>
+      <line x1="280" y1="74" x2="292" y2="74"/>
+      <line x1="421" y1="74" x2="433" y2="74"/>
+      <line x1="562" y1="74" x2="574" y2="74"/>
+      <line x1="703" y1="74" x2="715" y2="74"/>
+      <line x1="844" y1="74" x2="856" y2="74"/>
     </g>
-    <g font-size="15" font-weight="700" fill="#2b2620">
-      <text x="77" y="66">1 config</text>
-      <text x="214" y="66">2 load</text>
-      <text x="351" y="66">3 validate</text>
-      <text x="488" y="66">4 policy</text>
-      <text x="625" y="66">5 prove</text>
-      <text x="762" y="66">6 render</text>
-      <text x="911" y="66">7 record</text>
+    <!-- stage number -->
+    <g font-family="Georgia,'Times New Roman',serif" font-size="15" fill="#8a7f72">
+      <text x="75" y="52">1</text><text x="216" y="52">2</text><text x="357" y="52">3</text><text x="498" y="52">4</text>
+      <text x="639" y="52">5</text><text x="780" y="52">6</text><text x="923" y="52">7</text>
     </g>
-    <g font-size="11.5" fill="#6b6155">
-      <text x="77" y="86">receipts.toml</text>
-      <text x="214" y="86">claims.json</text>
-      <text x="351" y="86">fixed schema</text>
-      <text x="488" y="86">required claims</text>
-      <text x="625" y="86">runs checks</text>
-      <text x="762" y="86">fixed format</text>
-      <text x="911" y="86">evidence+ledger</text>
+    <!-- stage name -->
+    <g font-family="Georgia,'Times New Roman',serif" font-size="21" font-weight="700" fill="#2b2620">
+      <text x="75" y="78">config</text><text x="216" y="78">load</text><text x="357" y="78">validate</text><text x="498" y="78">policy</text>
+      <text x="639" y="78">prove</text><text x="780" y="78">render</text><text x="923" y="78">record</text>
     </g>
-    <text x="500" y="140" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="16" fill="#2b2620">Same stages, same order, every run. Same input, byte-identical receipt.</text>
+    <!-- what it uses -->
+    <g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" fill="#4a4239">
+      <text x="75" y="104">receipts.toml</text>
+      <text x="216" y="104">claims.json</text>
+      <text x="357" y="104">strict schema</text>
+      <text x="498" y="104">required claims</text>
+      <text x="639" y="104">runs checks</text>
+      <text x="780" y="104">fixed format</text>
+      <text x="923" y="104">evidence, ledger</text>
+    </g>
+    <text x="500" y="160" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="19" fill="#2b2620">Same stages, same order, every run. Same input, byte-identical receipt.</text>
   </g>
 </svg>
