@@ -131,6 +131,12 @@ def test_excluded_counts():
     assert excluded_counts("12 passed in 0.5s") == {}
 
 
+
+def test_long_task_names_are_accepted():
+    assert claims.validate({"task": "x" * 150, "claims": [{"id": "a", "type": "judgment", "text": "y"}]}) == []
+
+
+
 # ---- hook -----------------------------------------------------------------
 
 def test_hook_allows_when_nothing_changed(tmp_path):

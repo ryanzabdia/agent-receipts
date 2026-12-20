@@ -46,8 +46,8 @@ def validate(data: object) -> list[str]:
     task = data.get("task")
     if not isinstance(task, str) or not task.strip():
         errors.append("'task' must be a non-empty string")
-    elif len(task) > 80:
-        errors.append("'task' must be 80 characters or fewer")
+    elif len(task) > 200:
+        errors.append("'task' must be 200 characters or fewer (the receipt shows the first 80)")
     if "base" in data and not isinstance(data["base"], str):
         errors.append("'base' must be a string (a git ref)")
     claims = data.get("claims")
@@ -163,7 +163,7 @@ def json_schema() -> dict:
         "required": ["task", "claims"],
         "additionalProperties": False,
         "properties": {
-            "task": {"type": "string", "minLength": 1, "maxLength": 80},
+            "task": {"type": "string", "minLength": 1, "maxLength": 200},
             "base": {"type": "string", "description": "git ref the change is compared against (default HEAD)"},
             "claims": {"type": "array", "minItems": 1, "items": {"oneOf": variants}},
         },
