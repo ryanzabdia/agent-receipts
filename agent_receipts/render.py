@@ -34,7 +34,7 @@ SUMMARY_W = 60
 def fit(text: str, width: int) -> str:
     text = " ".join(text.split())
     if len(text) > width:
-        text = text[: width - 1] + "…"
+        text = text[: width - 3] + "..."
     return text.ljust(width)
 
 
