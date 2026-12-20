@@ -11,8 +11,8 @@ You are not done when you think you are done. You are done when your claims are 
 
 1. Do the work.
 2. Before you stop, write `.receipts/claims.json`: one entry per thing you claim you did.
-3. Run `receipts check` yourself (if the command isn't installed, skip this step; the hook still
-   checks). Fix anything marked [FAIL], then run it again.
+3. Check yourself: run `receipts check`. If it isn't installed, stop once: the hook replies with
+   the exact command to use. Fix anything marked [FAIL] or [PART], then check again.
 4. Stop. The Stop hook re-runs the same check. If anything fails, you are sent back with the receipt.
 
 Do not write the receipt yourself and do not paste test output as proof. The tool runs every
@@ -58,7 +58,10 @@ below are rejected. `receipts schema` prints the full schema.
 
 - `bugfix` is proven only if the test **fails on the old code and passes on yours**. Write the
   test so it reproduces the bug; list new test files in `test_files`.
-- `scope` must list every file you meant to change. Surprise edits fail it.
+- `scope` must list every file you meant to change. Surprise edits fail it. Generated files
+  (`__pycache__`, `.pytest_cache`, `node_modules` and similar) are ignored, so don't list or delete them.
+- `tests` must run the real suite. Skipping or deselecting tests turns the claim into [PART]. If a
+  test was already failing before you started, say so in a `judgment` claim; don't hide it.
 - `citation` quotes must be exact words from the page, not a paraphrase.
 - Use `judgment` only for real judgment calls (naming, design choices). It shows as [LOOK] so the
   human knows exactly what to look at. Never use it to dodge a check you could run.

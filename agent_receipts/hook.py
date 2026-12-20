@@ -21,9 +21,18 @@ from .models import Verdict
 
 STATE_FILE = ".state.json"
 
+
+def self_check_command() -> str:
+    """The exact command the agent can run to check itself, installed or not."""
+    import shutil
+    if shutil.which("receipts"):
+        return "receipts check"
+    script = (Path(__file__).resolve().parent.parent / "scripts" / "receipts.py").as_posix()
+    return f'python "{script}" check'
+
 HOW_TO = (
     "Write {claims} listing what you claim you did, then stop again. "
-    "Run `receipts schema` for the exact format, or `receipts example` for a sample. "
+    "The skill shows the exact format. "
     "Every claim must be provable: give the command that proves it (tests, bugfix, command), "
     "the files it touched (scope, file), or the source it cites (citation). "
     "Use type 'judgment' only for things a machine cannot check."
@@ -71,7 +80,9 @@ def decide(event: dict, root: Path) -> dict:
                                      f"Work is NOT proven.\n{reason}"}
         blocks[session] = used + 1
         _save_state(state_path, state)
-        return {"decision": "block", "reason": f"[agent-receipts, attempt {used + 1}/{cfg.max_blocks}] {reason}"}
+        tip = f"\n\nCheck yourself before stopping again: {self_check_command()}"
+        return {"decision": "block",
+                "reason": f"[agent-receipts, attempt {used + 1}/{cfg.max_blocks}] {reason}{tip}"}
 
     if claims_path.exists() and last.get("claims") == claims_hash and last.get("fingerprint") != fingerprint:
         return block("Files changed since your last receipt, but claims.json did not. "
@@ -82,7 +93,7 @@ def decide(event: dict, root: Path) -> dict:
     run = pipeline.run(root)
     if run.errors:
         return block("Your claims file does not match the schema:\n- " + "\n- ".join(run.errors)
-                     + "\nRun `receipts schema` for the format.")
+                     )
     if run.verdict == Verdict.FAIL or (run.verdict == Verdict.REVIEW and cfg.block_on_review):
         return block("Some claims are not proven. Fix the work (or correct the claims) and stop again.\n\n"
                      + run.receipt)

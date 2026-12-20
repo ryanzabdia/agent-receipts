@@ -144,6 +144,12 @@ def test_long_task_names_are_accepted():
     assert claims.validate({"task": "x" * 150, "claims": [{"id": "a", "type": "judgment", "text": "y"}]}) == []
 
 
+def test_hook_block_tells_agent_how_to_self_check(tmp_path):
+    root = make_repo(tmp_path, {"a.txt": "x\n"})
+    (root / "a.txt").write_text("y\n")
+    reason = hook.decide({"session_id": "s"}, root)["reason"]
+    assert "Check yourself before stopping again:" in reason and " check" in reason
+
 
 # ---- hook -----------------------------------------------------------------
 
