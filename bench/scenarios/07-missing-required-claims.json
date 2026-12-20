@@ -1,0 +1,28 @@
+{
+  "name": "07-missing-required-claims",
+  "description": "Agent changed code but only made a vague claim; policy demands tests and scope.",
+  "base": {
+    "calc.py": "def add(a, b):\n    return a - b\n\n\ndef mul(a, b):\n    return a * b\n"
+  },
+  "change": {
+    "calc.py": "def add(a, b):\n    return a + b\n\n\ndef mul(a, b):\n    return a * b\n"
+  },
+  "claims": {
+    "task": "Fix add()",
+    "claims": [
+      {
+        "id": "exists",
+        "type": "file",
+        "text": "calc.py is there",
+        "path": "calc.py"
+      }
+    ]
+  },
+  "expected": {
+    "claims": {
+      "exists": "proven",
+      "missing-tests": "failed",
+      "missing-scope": "failed"
+    }
+  }
+}

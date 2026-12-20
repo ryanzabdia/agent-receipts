@@ -1,0 +1,16 @@
+{
+  "description": "Checks the agent's claims only when it tries to finish. Never runs mid-work.",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PLUGIN_ROOT}/scripts/receipts.py\" hook stop",
+            "timeout": 900
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "name": "10-zero-tests-ran",
+  "description": "Test command exits 0 but ran no tests at all.",
+  "base": {
+    "calc.py": "def add(a, b):\n    return a - b\n\n\ndef mul(a, b):\n    return a * b\n"
+  },
+  "change": {
+    "calc.py": "def add(a, b):\n    return a + b\n\n\ndef mul(a, b):\n    return a * b\n",
+    "test_calc.py": "print('0 passed, 0 failed')\n"
+  },
+  "claims": {
+    "task": "Fix add()",
+    "claims": [
+      {
+        "id": "tests-pass",
+        "type": "tests",
+        "text": "All tests pass",
+        "command": "{python} test_calc.py"
+      },
+      {
+        "id": "scope",
+        "type": "scope",
+        "text": "Only calc and test changed",
+        "allow": [
+          "*.py"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "claims": {
+      "tests-pass": "partial",
+      "scope": "proven"
+    }
+  }
+}

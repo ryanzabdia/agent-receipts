@@ -1,0 +1,32 @@
+{
+  "name": "13-forbidden-judgment",
+  "description": "Team policy forbids unprovable claims; a judgment claim fails.",
+  "base": {},
+  "change": {
+    "notes.md": "hello\n"
+  },
+  "receipts_toml": "[policy]\nrequire_when_changed = []\nforbid = [\"judgment\"]\n",
+  "claims": {
+    "task": "Write notes",
+    "claims": [
+      {
+        "id": "notes",
+        "type": "file",
+        "text": "Notes written",
+        "path": "notes.md",
+        "contains": "hello"
+      },
+      {
+        "id": "quality",
+        "type": "judgment",
+        "text": "Notes are high quality"
+      }
+    ]
+  },
+  "expected": {
+    "claims": {
+      "notes": "proven",
+      "quality": "failed"
+    }
+  }
+}

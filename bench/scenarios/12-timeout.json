@@ -1,0 +1,26 @@
+{
+  "name": "12-timeout",
+  "description": "A command that hangs is a failed proof, not a pass.",
+  "base": {},
+  "change": {
+    "slow.py": "import time\ntime.sleep(30)\n"
+  },
+  "receipts_toml": "[policy]\nrequire_when_changed = []\n",
+  "claims": {
+    "task": "Run slow job",
+    "claims": [
+      {
+        "id": "finishes",
+        "type": "command",
+        "text": "Job finishes",
+        "command": "{python} slow.py",
+        "timeout": 2
+      }
+    ]
+  },
+  "expected": {
+    "claims": {
+      "finishes": "failed"
+    }
+  }
+}

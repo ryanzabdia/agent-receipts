@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330" role="img" aria-label="An example receipt: four claims proven, one needs a human">
+  <rect width="960" height="330" rx="12" fill="#0d1117"/>
+  <rect width="960" height="36" rx="12" fill="#161b22"/>
+  <rect y="24" width="960" height="12" fill="#161b22"/>
+  <circle cx="22" cy="18" r="6" fill="#ff5f56"/><circle cx="42" cy="18" r="6" fill="#ffbd2e"/><circle cx="62" cy="18" r="6" fill="#27c93f"/>
+  <text x="480" y="23" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#8b949e">receipts check</text>
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" fill="#c9d1d9">
+    <text x="24" y="72"><tspan fill="#e6edf3" font-weight="700">RECEIPT</tspan> · Fix add() returning the difference · <tspan fill="#3fb950">4 of 5 proven</tspan></text>
+    <g>
+      <circle cx="33" cy="113" r="8" fill="#238636"/><path d="M29 113l3 3 5-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="118" fill="#e6edf3">Bug fixed</text><text x="210" y="118">add() now returns the sum</text><text x="520" y="118" fill="#8b949e">(fails before change, passes after)</text>
+    </g>
+    <g>
+      <circle cx="33" cy="143" r="8" fill="#238636"/><path d="M29 143l3 3 5-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="148" fill="#e6edf3">Tests pass</text><text x="210" y="148">All tests pass</text><text x="520" y="148" fill="#8b949e">(142 passed, 0 failed)</text>
+    </g>
+    <g>
+      <circle cx="33" cy="173" r="8" fill="#238636"/><path d="M29 173l3 3 5-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="178" fill="#e6edf3">Scope</text><text x="210" y="178">Only calc.py and its test changed</text><text x="520" y="178" fill="#8b949e">(3 files changed, all in scope)</text>
+    </g>
+    <g>
+      <circle cx="33" cy="203" r="8" fill="#238636"/><path d="M29 203l3 3 5-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="208" fill="#e6edf3">File</text><text x="210" y="208">README documents add()</text><text x="520" y="208" fill="#8b949e">(1 content check passed)</text>
+    </g>
+    <g>
+      <circle cx="33" cy="233" r="8" fill="#d29922"/><circle cx="33" cy="233" r="2.6" fill="#fff"/>
+      <text x="52" y="238" fill="#e6edf3">Needs your eyes</text><text x="210" y="238">Test name is clear</text><text x="520" y="238" fill="#8b949e">(judgment call)</text>
+    </g>
+    <text x="24" y="284"><tspan fill="#d29922" font-weight="700">VERDICT: REVIEW</tspan> · id ae4460c5ce00</text>
+    <text x="24" y="310" fill="#8b949e">Evidence → .receipts/ae4460c5ce00.md</text>
+  </g>
+</svg>

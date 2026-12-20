@@ -1,0 +1,38 @@
+{
+  "name": "14-debug-code-left-in",
+  "description": "Agent claims it removed debug prints; one file still has one.",
+  "base": {
+    "a.py": "print('debug')\nx = 1\n",
+    "b.py": "print('debug')\ny = 2\n"
+  },
+  "change": {
+    "a.py": "x = 1\n",
+    "b.py": "print('debug')\ny = 3\n"
+  },
+  "receipts_toml": "[policy]\nrequire_when_changed = []\n",
+  "claims": {
+    "task": "Remove debug prints",
+    "claims": [
+      {
+        "id": "a-clean",
+        "type": "file",
+        "text": "No debug print in a.py",
+        "path": "a.py",
+        "not_contains": "print('debug')"
+      },
+      {
+        "id": "b-clean",
+        "type": "file",
+        "text": "No debug print in b.py",
+        "path": "b.py",
+        "not_contains": "print('debug')"
+      }
+    ]
+  },
+  "expected": {
+    "claims": {
+      "a-clean": "proven",
+      "b-clean": "failed"
+    }
+  }
+}

@@ -1,0 +1,176 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from agent_receipts import claims, hook, ledger, pipeline, render
+from agent_receipts.bench import DEFAULT_DIR, run_scenario
+
+GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
+
+
+def make_repo(tmp_path: Path, files: dict[str, str]) -> Path:
+    subprocess.run([*GIT, "init", "-q"], cwd=tmp_path, check=True)
+    for rel, text in files.items():
+        (tmp_path / rel).write_text(text, encoding="utf-8")
+    subprocess.run([*GIT, "add", "-A"], cwd=tmp_path, check=True)
+    subprocess.run([*GIT, "commit", "-q", "--allow-empty", "-m", "base"], cwd=tmp_path, check=True)
+    return tmp_path
+
+
+def write_claims(root: Path, data: dict) -> None:
+    (root / ".receipts").mkdir(exist_ok=True)
+    (root / ".receipts" / "claims.json").write_text(json.dumps(data), encoding="utf-8")
+
+
+# ---- schema ---------------------------------------------------------------
+
+def test_schema_accepts_example():
+    from agent_receipts.cli import EXAMPLE
+    assert claims.validate(EXAMPLE) == []
+
+
+@pytest.mark.parametrize("bad, fragment", [
+    ({"claims": [{"id": "a", "type": "judgment", "text": "x"}]}, "'task'"),
+    ({"task": "t", "claims": []}, "non-empty list"),
+    ({"task": "t", "claims": [{"id": "a", "type": "nope", "text": "x"}]}, "unknown type"),
+    ({"task": "t", "claims": [{"id": "a", "type": "tests", "text": "x"}]}, "requires 'command'"),
+    ({"task": "t", "claims": [{"id": "a", "type": "judgment", "text": "x", "extra": 1}]}, "not allowed"),
+    ({"task": "t", "claims": [{"id": "A B", "type": "judgment", "text": "x"}]}, "'id'"),
+    ({"task": "t", "extra": 1, "claims": [{"id": "a", "type": "judgment", "text": "x"}]}, "unknown top-level"),
+    ({"task": "t", "claims": [{"id": "a", "type": "judgment", "text": "x"},
+                              {"id": "a", "type": "judgment", "text": "y"}]}, "duplicate"),
+])
+def test_schema_rejects(bad, fragment):
+    errs = claims.validate(bad)
+    assert any(fragment in e for e in errs), errs
+
+
+def test_json_schema_covers_every_type():
+    schema = claims.json_schema()
+    types = {v["properties"]["type"]["const"] for v in schema["properties"]["claims"]["items"]["oneOf"]}
+    assert types == set(claims.CLAIM_TYPES)
+
+
+# ---- receipt format -------------------------------------------------------
+
+def test_receipt_is_deterministic_and_lints(tmp_path):
+    root = make_repo(tmp_path, {"a.txt": "hello\n"})
+    write_claims(root, {"task": "t", "claims": [
+        {"id": "a", "type": "file", "text": "a.txt says hello", "path": "a.txt", "contains": "hello"},
+        {"id": "b", "type": "judgment", "text": "Nice"}]})
+    r1 = pipeline.run(root, record=False)
+    r2 = pipeline.run(root, record=False)
+    assert r1.receipt == r2.receipt
+    assert render.lint(r1.receipt) == []
+    assert r1.verdict.value == "REVIEW"
+
+
+def test_lint_catches_free_form_text():
+    assert render.lint("Everything works, trust me!\n")
+
+
+def test_long_text_is_truncated_not_wrapped():
+    assert len(render.fit("x" * 200, 44)) == 44
+
+
+# ---- ledger ---------------------------------------------------------------
+
+def test_ledger_detects_tampering(tmp_path):
+    path = tmp_path / "ledger.jsonl"
+    ledger.append(path, {"receipt": "a", "verdict": "PASS"})
+    ledger.append(path, {"receipt": "b", "verdict": "FAIL"})
+    assert ledger.verify(path) == []
+    lines = path.read_text().splitlines()
+    lines[1] = lines[1].replace('"FAIL"', '"PASS"')
+    path.write_text("\n".join(lines) + "\n")
+    assert ledger.verify(path)
+
+
+def test_recorded_run_writes_evidence_and_ledger(tmp_path):
+    root = make_repo(tmp_path, {"a.txt": "x\n"})
+    write_claims(root, {"task": "t", "claims": [{"id": "a", "type": "file", "text": "a exists", "path": "a.txt"}]})
+    r = pipeline.run(root)
+    assert r.evidence_path and r.evidence_path.exists()
+    assert (root / ".receipts" / "latest.md").read_text(encoding="utf-8") == r.receipt
+    assert ledger.verify(root / ".receipts" / "ledger.jsonl") == []
+
+
+# ---- provers --------------------------------------------------------------
+
+def test_file_path_cannot_escape_project(tmp_path):
+    root = make_repo(tmp_path, {"a.txt": "x\n"})
+    write_claims(root, {"task": "t", "claims": [{"id": "a", "type": "file", "text": "x", "path": "../secret"}]})
+    assert pipeline.run(root, record=False).results[0].evidence.status.value == "failed"
+
+
+def test_crashing_prover_fails_not_passes(tmp_path, monkeypatch):
+    from agent_receipts import provers
+    root = make_repo(tmp_path, {"a.txt": "x\n"})
+    write_claims(root, {"task": "t", "claims": [{"id": "a", "type": "file", "text": "x", "path": "a.txt"}]})
+    monkeypatch.setitem(provers.REGISTRY, "file", lambda c, ctx: 1 / 0)
+    assert pipeline.run(root, record=False).results[0].evidence.status.value == "failed"
+
+
+def test_test_counts():
+    from agent_receipts.provers import test_counts
+    assert test_counts("==== 3 failed, 139 passed in 8.2s ====") == (139, 3)
+    assert test_counts("Tests:       2 failed, 140 passed, 142 total") == (140, 2)
+    assert test_counts("test result: ok. 12 passed; 0 failed; 0 ignored") == (12, 0)
+    assert test_counts("nothing here") is None
+
+
+# ---- hook -----------------------------------------------------------------
+
+def test_hook_allows_when_nothing_changed(tmp_path):
+    root = make_repo(tmp_path, {"a.txt": "x\n"})
+    assert hook.decide({"session_id": "s"}, root) == {}
+
+
+def test_hook_blocks_changes_without_claims_then_gives_up(tmp_path):
+    root = make_repo(tmp_path, {"a.txt": "x\n"})
+    (root / "a.txt").write_text("y\n")
+    answers = [hook.decide({"session_id": "s"}, root) for _ in range(6)]
+    assert all(a.get("decision") == "block" for a in answers[:5])
+    assert "decision" not in answers[5] and "NOT proven" in answers[5]["systemMessage"]
+
+
+def test_hook_passes_proven_work_and_skips_rechecks(tmp_path):
+    root = make_repo(tmp_path, {"a.txt": "x\n"})
+    (root / "a.txt").write_text("y\n")
+    (root / "receipts.toml").write_text("[policy]\nrequire_when_changed = []\n")
+    write_claims(root, {"task": "t", "claims": [
+        {"id": "a", "type": "file", "text": "a says y", "path": "a.txt", "contains": "y"}]})
+    first = hook.decide({"session_id": "s"}, root)
+    assert "decision" not in first and "RECEIPT" in first["systemMessage"]
+    assert hook.decide({"session_id": "s"}, root) == {}  # unchanged: no re-run
+    (root / "a.txt").write_text("z\n")
+    assert hook.decide({"session_id": "s"}, root)["decision"] == "block"  # new work, stale claims
+
+
+def test_hook_blocks_failed_claims(tmp_path):
+    root = make_repo(tmp_path, {"a.txt": "x\n"})
+    (root / "a.txt").write_text("y\n")
+    (root / "receipts.toml").write_text("[policy]\nrequire_when_changed = []\n")
+    write_claims(root, {"task": "t", "claims": [
+        {"id": "a", "type": "file", "text": "a says hi", "path": "a.txt", "contains": "hi"}]})
+    out = hook.decide({"session_id": "s"}, root)
+    assert out["decision"] == "block" and "❌" in out["reason"]
+
+
+# ---- benchmark ------------------------------------------------------------
+
+@pytest.mark.parametrize("scenario", sorted(DEFAULT_DIR.glob("*.json")), ids=lambda p: p.stem)
+def test_benchmark_scenario(scenario):
+    r = run_scenario(scenario)
+    assert r["ok_invalid"] and r["deterministic"] and r["format_ok"]
+    for c in r["claims"]:
+        assert c["got"] == c["expected"], c
+
+
+def test_cli_runs_as_module(tmp_path):
+    out = subprocess.run([sys.executable, "-m", "agent_receipts", "schema"], capture_output=True, text=True,
+                         cwd=Path(__file__).resolve().parent.parent)
+    assert out.returncode == 0 and '"claims"' in out.stdout

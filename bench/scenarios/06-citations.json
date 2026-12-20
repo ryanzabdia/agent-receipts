@@ -1,0 +1,42 @@
+{
+  "name": "06-citations",
+  "description": "A real quote, a fabricated quote, and a dead link.",
+  "base": {},
+  "change": {
+    "sources/study.html": "<html><body><h1>Study</h1><p>The median response time fell by <b>42%</b> after caching.</p></body></html>\n"
+  },
+  "receipts_toml": "[policy]\nrequire_when_changed = []\n",
+  "claims": {
+    "task": "Summarise caching study",
+    "claims": [
+      {
+        "id": "real-quote",
+        "type": "citation",
+        "text": "Caching cut response time 42%",
+        "url": "{root_uri}/sources/study.html",
+        "quote": "The median response time fell by 42% after caching."
+      },
+      {
+        "id": "fake-quote",
+        "type": "citation",
+        "text": "Caching doubled throughput",
+        "url": "{root_uri}/sources/study.html",
+        "quote": "throughput doubled"
+      },
+      {
+        "id": "dead-link",
+        "type": "citation",
+        "text": "Second study agrees",
+        "url": "{root_uri}/sources/missing.html",
+        "quote": "agrees"
+      }
+    ]
+  },
+  "expected": {
+    "claims": {
+      "real-quote": "proven",
+      "fake-quote": "failed",
+      "dead-link": "failed"
+    }
+  }
+}

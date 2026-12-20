@@ -1,0 +1,11 @@
+{
+  "name": "agent-receipts",
+  "owner": { "name": "ryanzabdia" },
+  "plugins": [
+    {
+      "name": "agent-receipts",
+      "source": "./",
+      "description": "Your agent can't say 'done' without proof. Every claim gets checked and summed up in a 5-second receipt."
+    }
+  ]
+}

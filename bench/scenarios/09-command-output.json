@@ -1,0 +1,42 @@
+{
+  "name": "09-command-output",
+  "description": "Command claims: correct output, wrong output, wrong exit code.",
+  "base": {},
+  "change": {
+    "version.py": "print('version 2.0')\n"
+  },
+  "receipts_toml": "[policy]\nrequire_when_changed = []\n",
+  "claims": {
+    "task": "Bump version",
+    "claims": [
+      {
+        "id": "prints-2",
+        "type": "command",
+        "text": "Prints version 2.0",
+        "command": "{python} version.py",
+        "contains": "version 2.0"
+      },
+      {
+        "id": "prints-3",
+        "type": "command",
+        "text": "Prints version 3.0",
+        "command": "{python} version.py",
+        "contains": "version 3.0"
+      },
+      {
+        "id": "exits-1",
+        "type": "command",
+        "text": "Exits with an error code",
+        "command": "{python} version.py",
+        "expect_exit": 1
+      }
+    ]
+  },
+  "expected": {
+    "claims": {
+      "prints-2": "proven",
+      "prints-3": "failed",
+      "exits-1": "failed"
+    }
+  }
+}

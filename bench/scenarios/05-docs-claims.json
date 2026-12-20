@@ -1,0 +1,43 @@
+{
+  "name": "05-docs-claims",
+  "description": "One documentation claim is true, one is made up.",
+  "base": {
+    "README.md": "# Calc\n"
+  },
+  "change": {
+    "README.md": "# Calc\n\nUse `add(a, b)` to add numbers.\n"
+  },
+  "receipts_toml": "[policy]\nrequire_when_changed = []\n",
+  "claims": {
+    "task": "Document calc",
+    "claims": [
+      {
+        "id": "add-documented",
+        "type": "file",
+        "text": "README explains add()",
+        "path": "README.md",
+        "contains": "add(a, b)"
+      },
+      {
+        "id": "mul-documented",
+        "type": "file",
+        "text": "README explains mul()",
+        "path": "README.md",
+        "contains": "mul(a, b)"
+      },
+      {
+        "id": "changelog",
+        "type": "file",
+        "text": "CHANGELOG created",
+        "path": "CHANGELOG.md"
+      }
+    ]
+  },
+  "expected": {
+    "claims": {
+      "add-documented": "proven",
+      "mul-documented": "failed",
+      "changelog": "failed"
+    }
+  }
+}

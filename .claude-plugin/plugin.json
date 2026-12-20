@@ -1,0 +1,9 @@
+{
+  "name": "agent-receipts",
+  "version": "0.1.0",
+  "description": "Your agent can't say 'done' without proof. Every claim gets checked and summed up in a 5-second receipt.",
+  "author": { "name": "ryanzabdia" },
+  "homepage": "https://github.com/ryanzabdia/agent-receipts",
+  "license": "MIT",
+  "keywords": ["verification", "receipts", "testing", "agents", "hooks"]
+}

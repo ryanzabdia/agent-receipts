@@ -1,0 +1,33 @@
+{
+  "name": "08-invalid-claims-file",
+  "description": "Claims file breaks the schema: missing command, unknown type, bad id.",
+  "base": {
+    "calc.py": "def add(a, b):\n    return a - b\n\n\ndef mul(a, b):\n    return a * b\n"
+  },
+  "change": {
+    "calc.py": "def add(a, b):\n    return a + b\n\n\ndef mul(a, b):\n    return a * b\n"
+  },
+  "claims": {
+    "task": "Fix add()",
+    "claims": [
+      {
+        "id": "tests-pass",
+        "type": "tests",
+        "text": "All tests pass"
+      },
+      {
+        "id": "vibes",
+        "type": "trust-me",
+        "text": "It works"
+      },
+      {
+        "id": "Bad ID",
+        "type": "judgment",
+        "text": "Looks good"
+      }
+    ]
+  },
+  "expected": {
+    "validation_error": true
+  }
+}

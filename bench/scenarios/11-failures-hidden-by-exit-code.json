@@ -1,0 +1,35 @@
+{
+  "name": "11-failures-hidden-by-exit-code",
+  "description": "Runner reports failures but exits 0; the receipt must not trust the exit code alone.",
+  "base": {
+    "calc.py": "def add(a, b):\n    return a - b\n\n\ndef mul(a, b):\n    return a * b\n"
+  },
+  "change": {
+    "test_calc.py": "print('2 passed, 1 failed')\n"
+  },
+  "claims": {
+    "task": "Fix add()",
+    "claims": [
+      {
+        "id": "tests-pass",
+        "type": "tests",
+        "text": "All tests pass",
+        "command": "{python} test_calc.py"
+      },
+      {
+        "id": "scope",
+        "type": "scope",
+        "text": "Only tests changed",
+        "allow": [
+          "test_*.py"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "claims": {
+      "tests-pass": "failed",
+      "scope": "proven"
+    }
+  }
+}
