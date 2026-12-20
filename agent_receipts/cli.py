@@ -33,7 +33,7 @@ def _out(text: str) -> None:
 
 
 def cmd_check(a) -> int:
-    run = pipeline.run(Path(a.root), Path(a.claims) if a.claims else None, record=not a.no_record, ascii_only=a.ascii)
+    run = pipeline.run(Path(a.root), Path(a.claims) if a.claims else None, record=not a.no_record, ascii_only=not a.emoji)
     if a.json:
         _out(json.dumps(pipeline.to_json(run), indent=2) + "\n")
     elif run.errors:
@@ -105,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--root", default=".")
     c.add_argument("--claims", help="claims file (default from receipts.toml)")
     c.add_argument("--json", action="store_true", help="machine-readable output")
-    c.add_argument("--ascii", action="store_true", help="no emoji")
+    c.add_argument("--emoji", action="store_true", help="use emoji instead of [ OK ] tags")
     c.add_argument("--no-record", action="store_true", help="don't write evidence or ledger")
     c.set_defaults(fn=cmd_check)
 

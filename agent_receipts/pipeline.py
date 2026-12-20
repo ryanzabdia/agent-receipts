@@ -140,7 +140,7 @@ def write_evidence(run: Run, rdir: Path) -> Path:
 
 # ---- driver ---------------------------------------------------------------
 
-def run(root: Path, claims_path: Path | None = None, record: bool = True, ascii_only: bool = False) -> Run:
+def run(root: Path, claims_path: Path | None = None, record: bool = True, ascii_only: bool = True) -> Run:
     root = root.resolve()
     r = Run(root=root)
 

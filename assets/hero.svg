@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" role="img" aria-label="Before and after. What the agent said: Done! Fixed the login bug, all tests pass, and I updated the docs. What the receipt proved: bug fixed failed, the repro still fails after the change; tests pass failed, 139 passed and 3 failed; docs updated failed, README.md doesn't mention the setting; scope OK. Verdict FAIL: the agent is sent back to finish the job.">
+  <rect width="960" height="420" rx="10" fill="#efe6d4"/>
+
+  <!-- left: what the agent said -->
+  <text x="40" y="50" font-family="'Courier New',Courier,monospace" font-size="14" font-weight="700" fill="#6b6155" letter-spacing="2">WHAT THE AGENT SAID</text>
+  <rect x="46" y="76" width="374" height="150" rx="14" fill="#d9cdb4"/>
+  <rect x="40" y="70" width="374" height="150" rx="14" fill="#fbf8f1" stroke="#2b2620" stroke-width="1.5"/>
+  <g font-family="Georgia,'Times New Roman',serif" font-size="21" fill="#2b2620">
+    <text x="66" y="116">Done! I fixed the login bug,</text>
+    <text x="66" y="148">all tests pass, and I updated</text>
+    <text x="66" y="180">the docs. Ready to merge.</text>
+  </g>
+  <text x="66" y="206" font-family="'Courier New',Courier,monospace" font-size="13" fill="#6b6155">— your agent, 2 minutes ago</text>
+  <text x="40" y="270" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="18" fill="#5a5046">Sounds great. Is any of it true?</text>
+  <text x="40" y="298" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="18" fill="#5a5046">Without receipts, you re-check it all.</text>
+
+  <!-- arrow -->
+  <path d="M440 160 H486" stroke="#2b2620" stroke-width="2"/>
+  <path d="M480 152 L492 160 L480 168" fill="none" stroke="#2b2620" stroke-width="2"/>
+
+  <!-- right: what the receipt proved -->
+  <text x="508" y="50" font-family="'Courier New',Courier,monospace" font-size="14" font-weight="700" fill="#6b6155" letter-spacing="2">WHAT THE RECEIPT PROVED</text>
+  <g transform="translate(508 70)">
+    <path d="M6 6H418V316l-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9Z" fill="#d9cdb4"/>
+    <path d="M0 0H412V310l-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9-13 9-13-9Z" fill="#fbf8f1" stroke="#2b2620" stroke-width="1.5"/>
+    <g font-family="'Courier New',Courier,monospace" fill="#2b2620">
+      <text x="206" y="34" text-anchor="middle" font-size="17" font-weight="700" letter-spacing="4">RECEIPT</text>
+      <text x="206" y="54" text-anchor="middle" font-size="12" fill="#6b6155">fix login bug · 1 of 4 proven</text>
+      <line x1="20" y1="68" x2="392" y2="68" stroke="#2b2620" stroke-dasharray="3 4"/>
+      <g font-size="15">
+        <text x="20" y="98" font-weight="700" fill="#a8432c">[FAIL]</text><text x="92" y="98" font-weight="700">Bug fixed</text>
+        <text x="92" y="117" font-size="12.5" fill="#6b6155">repro still fails after the change</text>
+        <text x="20" y="148" font-weight="700" fill="#a8432c">[FAIL]</text><text x="92" y="148" font-weight="700">Tests pass</text>
+        <text x="92" y="167" font-size="12.5" fill="#6b6155">139 passed, 3 failed</text>
+        <text x="20" y="198" font-weight="700" fill="#a8432c">[FAIL]</text><text x="92" y="198" font-weight="700">Docs updated</text>
+        <text x="92" y="217" font-size="12.5" fill="#6b6155">README.md: expected text missing</text>
+        <text x="20" y="248" font-weight="700" fill="#4d7a45">[ OK ]</text><text x="92" y="248" font-weight="700">Scope</text>
+        <text x="92" y="267" font-size="12.5" fill="#6b6155">2 files changed, all in scope</text>
+      </g>
+      <line x1="20" y1="280" x2="392" y2="280" stroke="#2b2620" stroke-dasharray="3 4"/>
+      <text x="20" y="302" font-size="15" font-weight="700" fill="#a8432c">VERDICT: FAIL</text>
+      <text x="392" y="302" text-anchor="end" font-size="12.5" fill="#6b6155">agent sent back</text>
+    </g>
+  </g>
+</svg>

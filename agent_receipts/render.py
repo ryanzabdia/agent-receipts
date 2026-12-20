@@ -2,7 +2,7 @@
 
 Receipt grammar (enforced by `lint`):
 
-    🧾 RECEIPT · <task> · <proven> of <total> proven
+    RECEIPT - <task> - <proven> of <total> proven      ([ OK ] tags by default, emoji with --emoji)
     <blank>
     <symbol> <label:16> <claim text:44>  (<evidence summary>)     one line per claim
     <blank>
@@ -47,7 +47,7 @@ def verdict_of(results: list[Result]) -> Verdict:
     return Verdict.PASS
 
 
-def render(task: str, results: list[Result], receipt_id: str, receipts_dir: str, ascii_only: bool = False) -> str:
+def render(task: str, results: list[Result], receipt_id: str, receipts_dir: str, ascii_only: bool = True) -> str:
     symbols = ASCII_SYMBOLS if ascii_only else SYMBOLS
     head = "RECEIPT" if ascii_only else "🧾 RECEIPT"
     dot = "-" if ascii_only else "·"

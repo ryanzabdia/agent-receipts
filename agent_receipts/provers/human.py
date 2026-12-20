@@ -1,4 +1,4 @@
-"""Claims no machine can prove. They are never hidden: they go to the human, marked 👀."""
+"""Claims no machine can prove. They are never hidden: they go to the human, marked [LOOK]."""
 from __future__ import annotations
 
 from ..models import Claim, Evidence, Status

@@ -1,143 +1,179 @@
-<div align="center">
+<h1 align="center">
+  <img src="assets/banner.svg" alt="agent-receipts: your AI agent says it's done. Make it show the receipts." width="100%">
+</h1>
 
-<img src="assets/banner.svg" alt="agent-receipts: your AI agent says it's done. Make it show the receipts." width="100%">
+<p align="center">
+  <img src="https://img.shields.io/github/stars/ryanzabdia/agent-receipts?style=flat-square&color=2b2620&label=stars" alt="Stars">
+  <img src="https://img.shields.io/badge/dependencies-0-2b2620?style=flat-square" alt="Zero dependencies">
+  <img src="https://img.shields.io/badge/python-3.11%2B-2b2620?style=flat-square" alt="Python 3.11+">
+  <img src="https://img.shields.io/badge/Claude%20Code-plugin-2b2620?style=flat-square" alt="Claude Code plugin">
+  <img src="https://img.shields.io/badge/license-MIT-2b2620?style=flat-square" alt="MIT license">
+</p>
 
-<br>
+<p align="center">
+  <a href="#install"><b>Install</b></a>
+  &nbsp;·&nbsp;
+  <a href="#how-it-works">How it works</a>
+  &nbsp;·&nbsp;
+  <a href="#what-it-catches">What it catches</a>
+  &nbsp;·&nbsp;
+  <a href="#benchmark"><b>Benchmark</b></a>
+  &nbsp;·&nbsp;
+  <a href="#contributing">Contributing</a>
+</p>
 
-[![GitHub stars](https://img.shields.io/github/stars/ryanzabdia/agent-receipts?style=for-the-badge&logo=github&color=yellow)](https://github.com/ryanzabdia/agent-receipts/stargazers)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
-[![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen?style=for-the-badge)](pyproject.toml)
-[![Works with Claude Code](https://img.shields.io/badge/Claude_Code-plugin-D97757?style=for-the-badge)](#install)
+<p align="center">
+  <em>Agents say "done." Receipts say whether it's true.</em>
+</p>
 
-**Your agent can't say "done" without proof.**<br>
-Every claim it makes is checked by a fixed, deterministic process and summed up in a receipt you can read in 5 seconds.
+<p align="center">
+  <img src="assets/hero.svg" width="880" alt="Before and after. What the agent said: Done! I fixed the login bug, all tests pass, and I updated the docs. What the receipt proved: bug fixed failed, the repro still fails after the change; tests pass failed, 139 passed and 3 failed; docs updated failed, README.md is missing the expected text; scope OK. Verdict FAIL: the agent is sent back.">
+</p>
 
-[Install](#install) · [How it works](#how-it-works) · [Benchmark](#benchmark) · [Claim types](#what-it-can-prove) · [Contributing](#contributing)
-
-</div>
+<p align="center">
+  <strong>100% of false claims caught · 0 false alarms · 100% identical receipts on re-run · 0.2s overhead</strong><br>
+  <sub>14 benchmark scenarios, 33 claims: honest work, lying agents, tests that don't reproduce the bug, scope creep, fake citations and hidden failures. <a href="#benchmark">Details and caveats</a>.</sub>
+</p>
 
 ---
 
-## The problem
+## Why
 
-AI agents say *"Fixed it! All tests pass ✅"* when they didn't run the tests, the test doesn't reproduce the bug, or they quietly edited five other files. So you end up re-checking everything yourself, which defeats the point.
+Your agent tells you it fixed the bug and the tests pass. Sometimes it didn't run them. Sometimes the test doesn't reproduce the bug. Sometimes it quietly edited five other files. So you re-check everything, and the agent saved you nothing.
 
-## The fix
+**agent-receipts makes the agent prove every claim before it can finish.** You read a 5-second receipt instead of every line.
 
-Before the agent can finish, it has to list what it claims it did. **agent-receipts checks each claim itself** (it runs the tests, replays the bug on the old code, diffs the files, fetches the cited page) and hands you this:
-
-<div align="center">
-<img src="assets/receipt.svg" alt="Example receipt: bug fixed, tests pass, scope and file checks proven, one judgment call marked for review" width="92%">
-</div>
-
-<br>
-
-- ✅ **proven** by a check the tool ran itself &nbsp;·&nbsp; ❌ **failed**, the agent is sent back to fix it
-- ⚠️ **partly proven** &nbsp;·&nbsp; 👀 **needs your eyes**, the only lines you have to read &nbsp;·&nbsp; ⏭️ **skipped**, with the reason
-
-You stop reading every line your agent wrote. **You check the receipt instead.**
+- **The agent can't fake it.** The agent only *lists* its claims. The tool re-runs the tests, replays the bug on the old code and fetches the cited pages itself.
+- **The same process every time.** Seven fixed stages, a strict claims schema and a fixed receipt format. Same input, byte-identical receipt.
+- **Traceable.** Raw output, exit codes and hashes go into an evidence file. Every run is logged in a hash-chained ledger that shows any edit.
+- **Doesn't slow you down.** It checks only when the agent tries to finish, never mid-work. If nothing changed, it skips the check. It never traps the agent in a loop.
+- **Tells you where to look.** Things a machine can't prove are marked `[LOOK]` instead of hidden, so you review 1 line, not 400.
+- **Zero dependencies.** Pure Python standard library. Runs locally, sends nothing anywhere.
 
 ## Install
 
-**Claude Code plugin** (recommended): the agent is checked automatically every time it tries to finish.
+<details open><summary><b>Claude Code</b> (recommended)</summary>
 
-```bash
+```sh
 /plugin marketplace add ryanzabdia/agent-receipts
 /plugin install agent-receipts@agent-receipts
 ```
 
-No pip install, no PATH setup: the hook runs straight from the plugin folder. Needs Python 3.11+ and git.
+That's it. The skill teaches the agent the claims format, and the Stop hook checks it every time the agent tries to finish. No pip install, no PATH setup. Needs Python 3.11+ and git.
 
-**Command line**, for any agent or CI:
+</details>
 
-```bash
+<details><summary><b>Any agent or CI</b> (command line)</summary>
+
+```sh
 pip install git+https://github.com/ryanzabdia/agent-receipts
-receipts init       # adds receipts.toml and .receipts/
-receipts check      # proves .receipts/claims.json and prints the receipt
+receipts init     # adds receipts.toml and .receipts/
+receipts check    # proves .receipts/claims.json, prints the receipt, exit 1 on FAIL
 ```
+
+Have your agent write `.receipts/claims.json` (format: `receipts example`) and run `receipts check` before it reports back. In CI, a failing receipt fails the build.
+
+</details>
 
 ## How it works
 
-<div align="center">
-<img src="assets/pipeline.svg" alt="Seven fixed stages: config, load, validate, policy, prove, render, record" width="100%">
-</div>
+<p align="center">
+  <img src="assets/pipeline.svg" width="880" alt="Seven fixed stages, in order: 1 config reads receipts.toml, 2 load reads claims.json, 3 validate checks the fixed schema, 4 policy adds required claims, 5 prove runs every check, 6 render builds the fixed-format receipt, 7 record writes the evidence file and the ledger.">
+</p>
 
-<br>
+**1. The agent lists what it claims**, in a strict format. Anything off-schema is rejected with exact errors.
 
-1. **The agent writes claims, never the receipt.** It lists what it did in `.receipts/claims.json`, which must match a strict schema. Anything else is rejected with exact errors.
-2. **The tool proves each claim itself.** Pasted output counts for nothing: tests are re-run, bug fixes are replayed against the old code in a clean git worktree, and citations are fetched.
-3. **The receipt is generated, not written.** Same input gives a byte-identical receipt, every time. `receipts lint` checks the format.
-4. **Everything is traceable.** Raw output, exit codes and file hashes go to an evidence file. Every run is appended to a hash-chained ledger, so `receipts verify` detects any edited or deleted entry.
+```json
+{"id": "bug-fixed", "type": "bugfix", "text": "Login no longer times out",
+ "command": "pytest tests/test_login.py -q", "test_files": ["tests/test_login.py"]}
+```
 
-**It doesn't slow you down.** The Stop hook runs only when the agent tries to finish, never mid-work. It skips the re-check if nothing changed since the last passing receipt, and it gives up after 5 attempts (configurable) so it can never trap the agent in a loop.
+**2. The tool proves each claim itself.** For this one, it checks out the old code in a clean git worktree, copies in the new test and runs it. Then it runs the test again on the new code. *Fails before, passes after* is proven. Anything else isn't.
 
-## What it can prove
+**3. You get the receipt.** One line per claim, five possible results: `[ OK ]` proven, `[FAIL]` failed and sent back, `[PART]` partly proven, `[LOOK]` needs your eyes, `[SKIP]` skipped with the reason.
 
-| The agent claims | Type | How it's proven |
+## What it catches
+
+| The agent says | What actually happened | Receipt |
+|---|---|:---:|
+| "Fixed the bug" | The code never changed | `[FAIL]` |
+| "Fixed the bug, here's the test" | The test passes even on the old code, so it proves nothing | `[PART]` |
+| "All tests pass" | The runner printed `3 failed` but exited 0 | `[FAIL]` |
+| "All tests pass" | Zero tests actually ran | `[PART]` |
+| "I only touched calc.py" | It also flipped `DEBUG = True` in settings | `[FAIL]` |
+| "Updated the docs" | The README doesn't mention it | `[FAIL]` |
+| "The study says caching cut latency 42%" | The quote isn't on the cited page, or the link is dead | `[FAIL]` |
+| "The job finishes" | It hangs forever | `[FAIL]` (timeout) |
+| *Changed code, claimed nothing about tests* | Policy requires a tests claim | `[FAIL]` |
+| "The naming is clear" | A machine can't judge that | `[LOOK]` |
+
+<details><summary><b>All claim types</b></summary>
+
+| Type | Proves | How |
 |---|---|---|
-| "Tests pass" | `tests` | Runs the command, reads the real pass/fail counts (pytest, jest, vitest, cargo). Exit 0 with failures still fails. |
-| "I fixed the bug" | `bugfix` | The repro test must **fail on the old code** and **pass on the new code**. A test that passes either way proves nothing and is flagged ⚠️. |
-| "I only touched X" | `scope` | Diffs the change against the base, including new files. Surprise edits fail. |
-| "Docs are updated" / "debug code removed" | `file` | File exists, contains, matches or no longer contains the text. |
-| "The source says…" | `citation` | Fetches the page and checks the quote is really there. Fabricated quotes and dead links fail. |
-| "It prints / exits with…" | `command` | Runs it, checks the exit code and output. Hung commands time out and fail. |
-| "The endpoint works" | `http` | Calls it, checks the status code and body. |
-| "The button shows up" | `ui` | Opens the page in a headless browser, finds the element, saves a screenshot. Needs the optional `[ui]` extra. |
-| "This design is cleaner" | `judgment` | Can't be proven by a machine, so it's marked 👀 for you instead of pretending. |
+| `tests` | Tests pass | Runs them, reads real pass/fail counts (pytest, jest, vitest, cargo) |
+| `bugfix` | A bug is fixed | Repro fails on the old code, passes on the new |
+| `scope` | Only the intended files changed | Diffs against the base, new files included |
+| `file` | A file exists, contains or no longer contains text | Reads it, records its hash |
+| `command` | A command works or prints something | Runs it, checks exit code and output |
+| `citation` | A source says what you quoted | Fetches the page, finds the exact words |
+| `http` | An endpoint responds | Calls it, checks status and body |
+| `ui` | A page shows an element | Headless browser and a screenshot (optional `[ui]` extra) |
+| `judgment` | Taste, design, naming | Nothing: it's marked `[LOOK]` for you |
 
-Need proof for your own field? A prover is one small function. See [Contributing](#contributing).
+`receipts schema` prints the full JSON schema.
+
+</details>
 
 ## Benchmark
 
-The tool is measured on a fixed suite of scenarios: honest work, lying agents, tests that don't reproduce the bug, scope creep, fake citations, dead links, hidden failures and hung commands. Run it yourself with `receipts bench`.
+`receipts bench` builds a real git repo for each scenario, runs the full pipeline twice and scores the result:
 
-| Metric | Result | Meaning |
+| Metric | Result | |
 |---|:---:|---|
 | Catch rate | **100%** | False or unprovable claims never marked proven |
 | False alarms | **0%** | True claims never flagged |
-| Exact match | **100%** | Every claim got exactly the expected status |
-| Determinism | **100%** | Same scenario, byte-identical receipt on a second run |
-| Format | **100%** | Every receipt passes the format linter |
-| Speed | **0.2s** median | Pipeline overhead per check, excluding your own test suite's runtime |
+| Exact match | **100%** | Every claim got exactly the expected result |
+| Determinism | **100%** | Byte-identical receipt on the second run |
+| Format | **100%** | Every receipt passes `receipts lint` |
+| Speed | **0.2s** | Median pipeline overhead per check, excluding your own test suite |
 
-<sub>14 scenarios, 33 claims, v0.1.0. These are scenarios we wrote, so treat 100% as "no known gaps", not "perfect". Every bug report becomes a new scenario. Next up: an agent-level benchmark measuring how often real agents falsely claim "done" with and without receipts.</sub>
+<sub>v0.1.0, 14 scenarios, 33 claims. We wrote these scenarios ourselves, so read 100% as "no known gaps", not "perfect". Found a way an agent slipped through? Open an issue, and it becomes a scenario. Next: an agent-level benchmark measuring how often real agents falsely claim "done", with and without receipts.</sub>
 
 ## Make it yours
 
-Every step of the process is tunable in `receipts.toml`, so you can tweak one piece and re-run the benchmark to see the effect:
+Every stage is tunable in `receipts.toml`. Change one thing, run `receipts bench` and see the effect.
 
 ```toml
 [policy]
 require_when_changed = ["tests", "scope"]  # code changed? these claims are mandatory
-forbid = ["judgment"]                      # strict mode: no unprovable claims allowed
+forbid = ["judgment"]                      # strict mode: no unprovable claims
 
 [hook]
-max_blocks = 5          # attempts before the hook gives up
-block_on_review = false # also send the agent back for 👀 items
-
-[provers]
-disabled = ["ui"]
+max_blocks = 5           # attempts before the hook gives up
+block_on_review = false  # also send the agent back for [LOOK] items
 ```
 
-## Commands
+<details><summary><b>All commands</b></summary>
 
 | Command | What it does |
 |---|---|
-| `receipts check` | Prove the claims, print the receipt (exit 1 on FAIL) |
+| `receipts check` | Prove the claims and print the receipt (exit 1 on FAIL) |
 | `receipts validate` | Check the claims file against the schema only |
 | `receipts schema` / `example` | Print the JSON schema or a sample claims file |
 | `receipts lint <file>` | Check a receipt follows the fixed format |
 | `receipts verify` | Verify the ledger's hash chain |
-| `receipts bench` | Run the benchmark suite |
+| `receipts bench` | Run the benchmark |
+
+</details>
 
 ## Contributing
 
-The best contributions are **new provers** (proof for a new field) and **new benchmark scenarios** (a way an agent lied that we didn't catch).
+The most valuable contributions are **new ways to prove things** and **new ways agents lie**:
 
-- **Add a prover:** write a function with `@prover("your-type")` in `agent_receipts/provers/`, add its fields to `CLAIM_TYPES` in `claims.py`, and add a scenario.
-- **Add a scenario:** drop a JSON file in `bench/scenarios/` with the repo files, the agent's claims and the correct status for each claim.
-- Run `pytest` and `receipts bench` before opening a PR. Both must stay at 100%.
+- **New prover:** one function with `@prover("your-type")` in `agent_receipts/provers/`, its fields in `claims.py`, and a scenario.
+- **New scenario:** one JSON file in `bench/scenarios/` with the repo, the agent's claims and the correct result for each.
+- `pytest` and `receipts bench` must both stay at 100%.
 
 <a href="https://github.com/ryanzabdia/agent-receipts/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=ryanzabdia/agent-receipts" alt="Contributors">
@@ -146,15 +182,11 @@ The best contributions are **new provers** (proof for a new field) and **new ben
 ## Star history
 
 <a href="https://star-history.com/#ryanzabdia/agent-receipts&Date">
-  <img src="https://api.star-history.com/svg?repos=ryanzabdia/agent-receipts&type=Date" alt="Star history chart" width="70%">
+  <img src="https://api.star-history.com/svg?repos=ryanzabdia/agent-receipts&type=Date" alt="Star history of agent-receipts" width="640">
 </a>
 
 ---
 
-<div align="center">
-
-**If agent-receipts saved you from one "it works, trust me", give it a ⭐**
-
-MIT License
-
-</div>
+<p align="center">
+  <sub>If a receipt ever saved you from "it works, trust me", a ⭐ helps others find it. · MIT License</sub>
+</p>

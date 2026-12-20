@@ -157,7 +157,7 @@ def test_hook_blocks_failed_claims(tmp_path):
     write_claims(root, {"task": "t", "claims": [
         {"id": "a", "type": "file", "text": "a says hi", "path": "a.txt", "contains": "hi"}]})
     out = hook.decide({"session_id": "s"}, root)
-    assert out["decision"] == "block" and "❌" in out["reason"]
+    assert out["decision"] == "block" and "[FAIL]" in out["reason"]
 
 
 # ---- benchmark ------------------------------------------------------------

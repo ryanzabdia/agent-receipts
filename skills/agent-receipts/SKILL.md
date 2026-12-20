@@ -12,7 +12,7 @@ You are not done when you think you are done. You are done when your claims are 
 1. Do the work.
 2. Before you stop, write `.receipts/claims.json`: one entry per thing you claim you did.
 3. Run `receipts check` yourself (if the command isn't installed, skip this step; the hook still
-   checks). Fix anything marked ❌, then run it again.
+   checks). Fix anything marked [FAIL], then run it again.
 4. Stop. The Stop hook re-runs the same check. If anything fails, you are sent back with the receipt.
 
 Do not write the receipt yourself and do not paste test output as proof. The tool runs every
@@ -60,6 +60,6 @@ below are rejected. `receipts schema` prints the full schema.
   test so it reproduces the bug; list new test files in `test_files`.
 - `scope` must list every file you meant to change. Surprise edits fail it.
 - `citation` quotes must be exact words from the page, not a paraphrase.
-- Use `judgment` only for real judgment calls (naming, design choices). It shows as 👀 so the
+- Use `judgment` only for real judgment calls (naming, design choices). It shows as [LOOK] so the
   human knows exactly what to look at. Never use it to dodge a check you could run.
 - Claim what you did, not what you hoped. A smaller, fully proven receipt beats a big failing one.
