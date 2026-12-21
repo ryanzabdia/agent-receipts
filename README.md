@@ -131,7 +131,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt   # whatever your tests need
-      - uses: ryanzabdia/agent-receipts@main
+      - uses: ryanzabdia/agent-receipts@v0.1   # or @main for the latest
 ```
 
 Pull requests without a claims file are skipped, so human-only changes aren't affected (set `require-claims: true` to change that). Options: `fail-on: review` also fails on `[LOOK]` and `[PART]`, and `comment: false` puts the receipt only in the job summary.
