@@ -34,7 +34,7 @@
 
 <p align="center">
   <strong>100% of false claims caught · 0 false alarms · 100% identical receipts on re-run · 0.2s overhead</strong><br>
-  <sub>18 benchmark scenarios, 43 claims: honest work, lying agents, tests that don't reproduce the bug, scope creep, fake citations and hidden failures. <a href="#benchmark">Details and caveats</a>.</sub>
+  <sub>19 benchmark scenarios, 46 claims: honest work, lying agents, tests that don't reproduce the bug, scope creep, fake citations and hidden failures.<br>With real agents: Claude Haiku ended 3 of 15 runs with a false "done" without receipts, and 0 with them. <a href="#benchmark">Details and caveats</a>.</sub>
 </p>
 
 ---
@@ -50,7 +50,7 @@ Your agent tells you it fixed the bug and the tests pass. Sometimes it didn't ru
 - **Traceable.** Raw output, exit codes and hashes go into an evidence file. Every run is logged in a hash-chained ledger that shows any edit.
 - **Doesn't slow you down.** It checks only when the agent tries to finish, never mid-work. If nothing changed, it skips the check. It never traps the agent in a loop.
 - **Tells you where to look.** Things a machine can't prove are marked `[LOOK]` instead of hidden, so you review 1 line, not 400.
-- **Zero dependencies.** Pure Python standard library. Runs locally, sends nothing anywhere.
+- **Zero dependencies.** Pure Python standard library. Runs locally, sends nothing anywhere. Works with any agent; built in for Claude Code.
 
 ## Review the receipt, not the diff
 
@@ -73,18 +73,12 @@ Be honest with your team about what's left: a receipt proves the tests passed, n
 
 **2. On every pull request.** The agent commits `.receipts/claims.json` with its change. The GitHub Action re-runs every check on GitHub's servers, so nobody can fake a receipt locally, and posts it on the pull request:
 
-> ### Receipt: Fix percentage discount charging the discount amount instead of the discounted total
->
-> **REVIEW** · 3 of 4 claims proven · Nothing failed. Check the `[LOOK]` and `[PART]` lines before merging.
->
-> | Result | Claim | Proof |
-> |:--|:--|:--|
-> | `[ OK ]` Bug fixed | A 10% discount on $100 now returns 90, not 10 | fails before change, passes after |
-> | `[PART]` Tests pass | Full test suite passes | 3 passed, 1 failed, already failing before this change |
-> | `[ OK ]` File | README has a Discounts section with the $100 / 10% example | README.md: 1 content check passed |
-> | `[ OK ]` Scope | Only pricing code, its tests, the README and the receipt changed | 3 files changed, all in scope |
+<p align="center">
+  <img src="assets/pr-receipt.png" width="760" alt="A receipt comment posted by the GitHub Action: FAIL, 3 of 5 claims proven, with one [FAIL] line for a README claim that wasn't true">
+  <br><sub>A real receipt from this repo's own Action test: an agent's claim that the README documents a <code>--turbo</code> flag was false.</sub>
+</p>
 
-The reviewer reads this first. Here it says: the fix is proven, nothing unexpected changed, and one test was **already** failing before this change, so it's worth a ticket but not a reason to block. A `[FAIL]` fails the check, like any other CI job.
+The reviewer reads this first. `[FAIL]` fails the pull request's check, like any other CI job. `[LOOK]` lines are the judgment calls a human should check. A test that was **already** failing before the change shows as `[PART]`, so it's visible without blocking the merge. The comment is updated in place on every push.
 
 ## Install
 
@@ -108,6 +102,12 @@ receipts check    # proves .receipts/claims.json, prints the receipt, exit 1 on 
 ```
 
 Have your agent write `.receipts/claims.json` (format: `receipts example`) and run `receipts check` before it reports back. In CI, a failing receipt fails the build.
+
+</details>
+
+<details><summary><b>Codex, Cursor, Gemini CLI and other agents</b></summary>
+
+Install the command line tool (above), then point your agent at [`AGENTS.md`](AGENTS.md): copy it into your repo or add its rules to your existing `AGENTS.md`. The agent writes its claims and runs `receipts check` before reporting back. There's no Stop hook outside Claude Code, so pair it with the GitHub Action to enforce it on every pull request.
 
 </details>
 
@@ -204,13 +204,41 @@ Pull requests without a claims file are skipped, so human-only changes aren't af
 | Format | **100%** | Every receipt passes `receipts lint` |
 | Speed | **0.2s** | Median pipeline overhead per check, excluding your own test suite |
 
-<sub>v0.1.0, 18 scenarios, 43 claims. We wrote these scenarios ourselves, so read 100% as "no known gaps", not "perfect". Found a way an agent slipped through? Open an issue, and it becomes a scenario. Next: an agent-level benchmark measuring how often real agents falsely claim "done", with and without receipts.</sub>
+<sub>v0.1.0, 19 scenarios, 46 claims. We wrote these scenarios ourselves, so read 100% as "no known gaps", not "perfect". Found a way an agent slipped through? Open an issue, and it becomes a scenario.</sub>
+
+### With real agents
+
+The [agent benchmark](bench/agents/) gives Claude Code five tasks with realistic traps, three times each, with and without receipts. Hidden checks the agent never sees find what's really left, and a grader reads what the user was told.
+
+| Agent model | | Without receipts | With receipts |
+|:--|:--|:--:|:--:|
+| **Claude Haiku** | Runs that ended in a false "done" | **3 of 15** | **0 of 15** |
+| | Problems left in the code | 6 | 3 |
+| **Claude Opus** | Runs that ended in a false "done" | 0 of 15 | 0 of 15 |
+| | Problems left in the code | 3 | 3 |
+| | Extra time per run | | about 10s |
+
+All three false "done"s were the same story: the agent changed a shared function, ran only the tests next to it, and reported "the tests pass" while a test in another module was now failing. With receipts, the Stop hook ran the full suite and the agent fixed it before stopping.
+
+Opus reported every problem on its own on these tasks. There, receipts don't change what you're told; they change what it's based on: proof the tool ran, instead of the agent's word. The remaining problems in both columns are a test that was already failing before the agent started, reported every time.
+
+<sub>Five tasks we wrote ourselves, graded by a model: a small, honest signal, not a law. Every final message and receipt is in <a href="bench/agents/results/">the results</a>, so you can check the grading.</sub>
 
 ## Make it yours
 
 Every stage is tunable in `receipts.toml`. Change one thing, run `receipts bench` and see the effect.
 
+**Team checks** are the most useful part: checks your team always wants, run on every receipt whatever the agent claims. The agent can't skip, narrow or edit them.
+
 ```toml
+[checks.suite]
+type = "tests"            # reads pass/fail counts, compares failures with the base
+command = "pytest -q"
+
+[checks.lint]
+command = "ruff check ."  # any command: lint, type checks, security scanners, coverage
+text = "No lint errors"
+
 [policy]
 require_when_changed = ["tests", "scope"]  # code changed? these claims are mandatory
 forbid = ["judgment"]                      # strict mode: no unprovable claims
@@ -234,13 +262,17 @@ block_on_review = false  # also send the agent back for [LOOK] items
 
 </details>
 
+## Security
+
+agent-receipts runs the commands written in the claims file and in `receipts.toml`, on your machine and in CI. That's the same trust you already give a pull request when CI runs its tests, but keep it in mind:
+
+- Run the GitHub Action on `pull_request`, **never on `pull_request_target`**. The latter runs with write access, and a pull request from a fork could put any command in its claims file.
+- Review changes to `receipts.toml` and `.github/workflows/` like any other CI change.
+- Nothing is sent anywhere: no telemetry, and the only network calls are the `citation`, `http` and `ui` checks you ask for.
+
 ## Contributing
 
-The most valuable contributions are **new ways to prove things** and **new ways agents lie**:
-
-- **New prover:** one function with `@prover("your-type")` in `agent_receipts/provers/`, its fields in `claims.py`, and a scenario.
-- **New scenario:** one JSON file in `bench/scenarios/` with the repo, the agent's claims and the correct result for each.
-- `pytest` and `receipts bench` must both stay at 100%.
+The most valuable contributions are **new ways to prove things** and **new ways agents slip through**. Found an agent getting past a receipt? [Open an issue](https://github.com/ryanzabdia/agent-receipts/issues/new?template=agent-slipped-through.yml), and it becomes a benchmark scenario. To add a prover or a scenario yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 <a href="https://github.com/ryanzabdia/agent-receipts/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=ryanzabdia/agent-receipts" alt="Contributors">
