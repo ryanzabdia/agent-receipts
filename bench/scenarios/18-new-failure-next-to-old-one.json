@@ -1,0 +1,38 @@
+{
+  "name": "18-new-failure-next-to-old-one",
+  "description": "One test was already failing, and the agent's change broke another. The old failure must not hide the new one.",
+  "base": {
+    "calc.py": "def add(a, b):\n    return a - b\n\n\ndef tax(x):\n    return int(x * 1.2 * 100) / 100\n\n\ndef double(x):\n    return x * 2\n",
+    "test_calc.py": "import sys\nimport calc\n\ntests = {\n    'test_tax': lambda: calc.tax(19.99) == 23.99,\n    'test_double': lambda: calc.double(2) == 4,\n}\nfailed = [n for n, t in tests.items() if not t()]\nfor n in failed:\n    print(f'FAILED test_calc.py::{n} - AssertionError')\nprint(f\"{len(failed)} failed, {len(tests) - len(failed)} passed in 0.01s\")\nsys.exit(1 if failed else 0)\n"
+  },
+  "change": {
+    "calc.py": "def add(a, b):\n    return a + b\n\n\ndef tax(x):\n    return int(x * 1.2 * 100) / 100\n\n\ndef double(x):\n    return x * 3\n",
+    "test_calc.py": "import sys\nimport calc\n\ntests = {\n    'test_tax': lambda: calc.tax(19.99) == 23.99,\n    'test_double': lambda: calc.double(2) == 4,\n    'test_add': lambda: calc.add(2, 3) == 5,\n}\nfailed = [n for n, t in tests.items() if not t()]\nfor n in failed:\n    print(f'FAILED test_calc.py::{n} - AssertionError')\nprint(f\"{len(failed)} failed, {len(tests) - len(failed)} passed in 0.01s\")\nsys.exit(1 if failed else 0)\n"
+  },
+  "claims": {
+    "task": "Fix add()",
+    "claims": [
+      {
+        "id": "suite",
+        "type": "tests",
+        "text": "Full test suite",
+        "command": "{python} test_calc.py"
+      },
+      {
+        "id": "scope",
+        "type": "scope",
+        "text": "Only calc and its test changed",
+        "allow": [
+          "calc.py",
+          "test_calc.py"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "claims": {
+      "suite": "failed",
+      "scope": "proven"
+    }
+  }
+}

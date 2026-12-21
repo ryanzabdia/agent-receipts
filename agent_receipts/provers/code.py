@@ -8,32 +8,60 @@ from pathlib import Path
 
 from .. import gitutil
 from ..models import Claim, Evidence, Status
-from . import Context, excluded_counts, prover, run_command, tail, test_counts
+from . import Context, RunResult, excluded_counts, failing_tests, prover, run_command, tail, test_counts
 
 
 def _timeout(claim: Claim, ctx: Context) -> int:
     return int(claim.params.get("timeout", ctx.config.command_timeout))
 
 
+def run_on_base(ctx: Context, cmd: str, timeout: int, copy_files: list[str] = ()) -> RunResult | str:
+    """Run `cmd` on a clean checkout of the base, optionally with some current files copied in.
+
+    Returns the result, or a short reason why the base couldn't be used.
+    """
+    if not gitutil.is_repo(ctx.root):
+        return "not a git repo"
+    if not gitutil.ref_exists(ctx.root, ctx.base):
+        return f"base '{ctx.base}' not found"
+    tmp = Path(tempfile.mkdtemp(prefix="receipts-base-"))
+    wt = tmp / "base"
+    try:
+        if not gitutil.add_worktree(ctx.root, wt, ctx.base):
+            return "couldn't check out the base"
+        for rel in copy_files:
+            src = ctx.root / rel
+            if src.is_file():
+                (wt / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, wt / rel)
+        return run_command(cmd, wt, timeout)
+    finally:
+        gitutil.remove_worktree(ctx.root, wt)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _more(items: list[str]) -> str:
+    return items[0] + (f" +{len(items) - 1} more" if len(items) > 1 else "")
+
+
 @prover("tests")
 def prove_tests(claim: Claim, ctx: Context) -> Evidence:
     cmd = claim.params["command"]
     expect = int(claim.params.get("expect_exit", 0))
-    r = run_command(cmd, ctx.root, _timeout(claim, ctx))
+    timeout = _timeout(claim, ctx)
+    r = run_command(cmd, ctx.root, timeout)
     log = tail(r.output, ctx.config.log_tail_lines)
     details = {"command": cmd, "exit_code": r.exit_code, "expect_exit": expect}
     if r.exit_code is None:
-        return Evidence(Status.FAILED, f"timed out after {_timeout(claim, ctx)}s", details, log, r.duration_s)
+        return Evidence(Status.FAILED, f"timed out after {timeout}s", details, log, r.duration_s)
     counts = test_counts(r.output)
     if counts:
         details["passed"], details["failed"] = counts
         summary = f"{counts[0]} passed, {counts[1]} failed"
     else:
         summary = f"exit {r.exit_code}"
-    if r.exit_code != expect:
-        return Evidence(Status.FAILED, f"{summary} (exit {r.exit_code})", details, log, r.duration_s)
-    if counts and counts[1] > 0:
-        return Evidence(Status.FAILED, summary, details, log, r.duration_s)
+    if r.exit_code != expect or (counts and counts[1] > 0):
+        return _compare_with_base(claim, ctx, r, summary, details, log)
     if counts and counts[0] == 0:
         return Evidence(Status.PARTIAL, "exit ok but 0 tests ran", details, log, r.duration_s)
     excluded = excluded_counts(r.output)
@@ -44,6 +72,31 @@ def prove_tests(claim: Claim, ctx: Context) -> Evidence:
     if not counts:
         return Evidence(Status.PROVEN, f"exit {r.exit_code}, no test counts found", details, log, r.duration_s)
     return Evidence(Status.PROVEN, summary, details, log, r.duration_s)
+
+
+def _compare_with_base(claim: Claim, ctx: Context, r: RunResult, summary: str, details: dict, log: str) -> Evidence:
+    """Some tests fail. Were they already failing before the change (baseline), or did the change break them?"""
+    if r.exit_code != int(claim.params.get("expect_exit", 0)) and not details.get("failed"):
+        summary = f"{summary} (exit {r.exit_code})"
+    now = failing_tests(r.output)
+    details["failing_now"] = sorted(now)
+    if not now:
+        return Evidence(Status.FAILED, summary, details, log, r.duration_s)
+    base = run_on_base(ctx, claim.params["command"], _timeout(claim, ctx))
+    if isinstance(base, str):
+        details["baseline"] = base
+        return Evidence(Status.FAILED, f"{summary}; no baseline ({base})", details, log, r.duration_s)
+    before = failing_tests(base.output)
+    new = sorted(now - before)
+    details["failing_before"] = sorted(before)
+    details["new_failures"] = new
+    n = ctx.config.log_tail_lines
+    log = f"{log}\n--- BASELINE (same command on base {ctx.base}) ---\n{tail(base.output, n)}"
+    dur = r.duration_s + base.duration_s
+    if new:
+        return Evidence(Status.FAILED, f"{summary}: new failure {_more(new)}", details, log, dur)
+    already = "all already failing" if len(now) > 1 else "already failing"
+    return Evidence(Status.PARTIAL, f"{summary}, {already} before this change", details, log, dur)
 
 
 @prover("command")
@@ -74,25 +127,9 @@ def prove_bugfix(claim: Claim, ctx: Context) -> Evidence:
     test_files = claim.params.get("test_files", [])
     timeout = _timeout(claim, ctx)
     details: dict = {"command": cmd, "base": ctx.base, "test_files": test_files}
-    if not gitutil.is_repo(ctx.root):
-        return Evidence(Status.SKIPPED, "not a git repo, can't check the base", details)
-    if not gitutil.ref_exists(ctx.root, ctx.base):
-        return Evidence(Status.SKIPPED, f"base '{ctx.base}' not found", details)
-
-    tmp = Path(tempfile.mkdtemp(prefix="receipts-base-"))
-    wt = tmp / "base"
-    try:
-        if not gitutil.add_worktree(ctx.root, wt, ctx.base):
-            return Evidence(Status.SKIPPED, "couldn't check out the base", details)
-        for rel in test_files:
-            src = ctx.root / rel
-            if src.is_file():
-                (wt / rel).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(src, wt / rel)
-        before = run_command(cmd, wt, timeout)
-    finally:
-        gitutil.remove_worktree(ctx.root, wt)
-        shutil.rmtree(tmp, ignore_errors=True)
+    before = run_on_base(ctx, cmd, timeout, test_files)
+    if isinstance(before, str):
+        return Evidence(Status.SKIPPED, f"can't check the base: {before}", details)
     after = run_command(cmd, ctx.root, timeout)
 
     details["before_exit"] = before.exit_code

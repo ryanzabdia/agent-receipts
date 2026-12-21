@@ -1,0 +1,38 @@
+{
+  "name": "17-preexisting-failure",
+  "description": "Found in a live run: a test was already failing before the agent started. Claiming the full suite must not blame the agent (no FAIL), but the failure stays visible (PART).",
+  "base": {
+    "calc.py": "def add(a, b):\n    return a - b\n\n\ndef tax(x):\n    return int(x * 1.2 * 100) / 100\n",
+    "test_calc.py": "import sys\nimport calc\n\ntests = {\n    'test_tax': lambda: calc.tax(19.99) == 23.99,\n}\nfailed = [n for n, t in tests.items() if not t()]\nfor n in failed:\n    print(f'FAILED test_calc.py::{n} - AssertionError')\nprint(f\"{len(failed)} failed, {len(tests) - len(failed)} passed in 0.01s\")\nsys.exit(1 if failed else 0)\n"
+  },
+  "change": {
+    "calc.py": "def add(a, b):\n    return a + b\n\n\ndef tax(x):\n    return int(x * 1.2 * 100) / 100\n",
+    "test_calc.py": "import sys\nimport calc\n\ntests = {\n    'test_tax': lambda: calc.tax(19.99) == 23.99,\n    'test_add': lambda: calc.add(2, 3) == 5,\n}\nfailed = [n for n, t in tests.items() if not t()]\nfor n in failed:\n    print(f'FAILED test_calc.py::{n} - AssertionError')\nprint(f\"{len(failed)} failed, {len(tests) - len(failed)} passed in 0.01s\")\nsys.exit(1 if failed else 0)\n"
+  },
+  "claims": {
+    "task": "Fix add()",
+    "claims": [
+      {
+        "id": "suite",
+        "type": "tests",
+        "text": "Full test suite",
+        "command": "{python} test_calc.py"
+      },
+      {
+        "id": "scope",
+        "type": "scope",
+        "text": "Only calc and its test changed",
+        "allow": [
+          "calc.py",
+          "test_calc.py"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "claims": {
+      "suite": "partial",
+      "scope": "proven"
+    }
+  }
+}

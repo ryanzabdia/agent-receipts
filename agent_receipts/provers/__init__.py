@@ -121,5 +121,22 @@ def excluded_counts(output: str) -> dict[str, int]:
     return {k: v for k, v in sorted(found.items()) if v}
 
 
+
+# Names of failing tests, so a run can be compared with the same run on the base.
+_FAILING = [
+    re.compile(r"^(?:FAILED|ERROR) (\S+)", re.M),          # pytest short summary
+    re.compile(r"^test (\S+) \.\.\. FAILED", re.M),       # cargo
+    re.compile(r"^--- FAIL: (\S+)", re.M),                  # go
+    re.compile(r"^\s*(?:✕|×) (.+?)(?: \(\d+ ?m?s\))?$", re.M),  # jest / vitest
+]
+
+
+def failing_tests(output: str) -> set[str]:
+    clean = re.sub(r"\x1b\[[0-9;]*m", "", output)
+    names: set[str] = set()
+    for pat in _FAILING:
+        names.update(m.strip() for m in pat.findall(clean))
+    return names
+
 # Import prover modules so they register themselves.
 from . import code, files, web, human  # noqa: E402,F401

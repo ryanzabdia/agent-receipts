@@ -203,3 +203,16 @@ def test_cli_runs_as_module(tmp_path):
     out = subprocess.run([sys.executable, "-m", "agent_receipts", "schema"], capture_output=True, text=True,
                          cwd=Path(__file__).resolve().parent.parent)
     assert out.returncode == 0 and '"claims"' in out.stdout
+
+
+# ---- pull requests ----------------------------------------------------------
+
+def test_failing_test_names():
+    from agent_receipts.provers import failing_tests
+    assert failing_tests("FAILED tests/t.py::test_a - assert 1 == 2\nERROR tests/t.py::test_b") == {
+        "tests/t.py::test_a", "tests/t.py::test_b"}
+    assert failing_tests("test calc::adds ... FAILED") == {"calc::adds"}
+    assert failing_tests("--- FAIL: TestFoo (0.00s)") == {"TestFoo"}
+    assert failing_tests("  ✕ adds numbers (3 ms)") == {"adds numbers"}
+    assert failing_tests("12 passed") == set()
+
