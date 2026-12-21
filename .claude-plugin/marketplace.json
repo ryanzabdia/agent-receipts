@@ -1,6 +1,11 @@
 {
   "name": "agent-receipts",
-  "owner": { "name": "ryanzabdia" },
+  "owner": {
+    "name": "ryanzabdia"
+  },
+  "metadata": {
+    "description": "agent-receipts: AI agents prove their claims before they say done."
+  },
   "plugins": [
     {
       "name": "agent-receipts",
