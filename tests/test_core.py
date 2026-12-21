@@ -279,3 +279,18 @@ def test_invalid_team_check_is_reported(tmp_path):
     assert any("Bad_Name" in e for e in r.errors) and any("type must be" in e for e in r.errors)
     assert main(["check", "--root", str(root), "--no-record"]) == 3
 
+
+# ---- ui (needs the optional playwright extra) --------------------------------
+
+def test_ui_check_finds_element_and_saves_screenshot(tmp_path):
+    pytest.importorskip("playwright")
+    root = make_repo(tmp_path, {"page.html": '<html><body><button id="buy">Buy</button></body></html>\n'})
+    url = (root / "page.html").resolve().as_uri()
+    write_claims(root, {"task": "t", "claims": [
+        {"id": "buy", "type": "ui", "text": "Buy button shows", "url": url, "selector": "#buy"},
+        {"id": "gone", "type": "ui", "text": "Cart link shows", "url": url, "selector": "#cart", "screenshot": False}]})
+    r = pipeline.run(root)
+    by_id = {x.claim.id: x.evidence for x in r.results}
+    assert by_id["buy"].status.value == "proven", by_id["buy"].summary
+    assert by_id["gone"].status.value == "failed"
+    assert (root / ".receipts" / "evidence" / "buy.png").is_file()
