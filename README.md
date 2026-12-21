@@ -89,7 +89,7 @@ The reviewer reads this first. `[FAIL]` fails the pull request's check, like any
 /plugin install agent-receipts@agent-receipts
 ```
 
-That's it. The skill teaches the agent the claims format, and the Stop hook checks it every time the agent tries to finish. No pip install, no PATH setup. Needs Python 3.11+ and git.
+That's it. The skill teaches the agent the claims format, and the Stop hook checks it every time the agent tries to finish. Files you'd already changed before the session aren't blamed on the agent. No pip install, no PATH setup. Needs Python 3.11+ and git.
 
 </details>
 

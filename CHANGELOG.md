@@ -20,6 +20,8 @@ First public release.
 - Failures are compared with the same run on the old code: tests that were already failing show as
   "already failing before this change", and only new failures make the claim `[FAIL]`.
 - `scope` ignores generated files such as `__pycache__` and `node_modules`.
+- Files that were already changed when the agent session started aren't blamed on the agent,
+  unless the agent changes them too.
 - Team checks in `receipts.toml` run on every receipt, whatever the agent claims.
 
 ### Claude Code
