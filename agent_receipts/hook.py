@@ -61,7 +61,7 @@ def decide(event: dict, root: Path) -> dict:
     state = _load_state(state_path)
     session = str(event.get("session_id", "default"))
     claims_path = root / cfg.claims_file
-    changed = gitutil.changed_files(root)
+    changed = gitutil.agent_changed_files(root, "HEAD", cfg.receipts_dir)
     if not changed and not claims_path.exists():
         return {}
 
@@ -102,6 +102,20 @@ def decide(event: dict, root: Path) -> dict:
     blocks.pop(session, None)
     _save_state(state_path, state)
     return {"systemMessage": run.receipt}
+
+
+def main_session_start() -> int:
+    """SessionStart: remember files that were already changed, so the agent isn't blamed for them."""
+    try:
+        event = json.loads(sys.stdin.read() or "{}")
+        # On resume or after compaction, the changes since startup may be the agent's own: keep the old snapshot.
+        if event.get("source", "startup") in ("startup", "clear"):
+            root = Path(event.get("cwd") or ".").resolve()
+            if gitutil.is_repo(root):
+                gitutil.snapshot_preexisting(root, config_mod.load(root).receipts_dir)
+    except Exception:
+        pass  # a snapshot is a nicety: never get in the agent's way
+    return 0
 
 
 def main_stop() -> int:

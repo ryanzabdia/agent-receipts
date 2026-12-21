@@ -165,7 +165,7 @@ def prove_scope(claim: Claim, ctx: Context) -> Evidence:
     details: dict = {"allow": allow, "base": ctx.base}
     if not gitutil.is_repo(ctx.root):
         return Evidence(Status.SKIPPED, "not a git repo", details)
-    changed = gitutil.changed_files(ctx.root, ctx.base)
+    changed = gitutil.agent_changed_files(ctx.root, ctx.base, ctx.config.receipts_dir)
     outside = [f for f in changed if not _matches(f, allow)]
     details["changed"] = changed
     details["outside"] = outside

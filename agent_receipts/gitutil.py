@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import subprocess
 from pathlib import Path
 
@@ -45,6 +46,42 @@ def changed_files(root: Path, base: str = "HEAD") -> list[str]:
     files.update(line.strip() for line in r.stdout.splitlines() if line.strip())
     return sorted(f for f in files
                   if not f.startswith(IGNORED_PREFIXES) and f != "receipts.toml" and not is_generated(f))
+
+
+PREEXISTING_FILE = "preexisting.json"
+
+
+def _file_hash(p: Path) -> str | None:
+    return hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else None
+
+
+def snapshot_preexisting(root: Path, receipts_dir: str = ".receipts") -> list[str]:
+    """Remember the files that are already changed when an agent session starts.
+
+    Those changes aren't the agent's, so `agent_changed_files` leaves them out until the agent
+    touches them. Nothing is written when the tree is clean, so clean repos get no .receipts folder.
+    """
+    path = root / receipts_dir / PREEXISTING_FILE
+    files = changed_files(root, "HEAD")
+    if not files:
+        path.unlink(missing_ok=True)
+        return []
+    path.parent.mkdir(parents=True, exist_ok=True)
+    gi = path.parent / ".gitignore"
+    if not gi.exists():
+        gi.write_text("*\n!.gitignore\n!claims.json\n", encoding="utf-8")
+    path.write_text(json.dumps({f: _file_hash(root / f) for f in files}, indent=1), encoding="utf-8")
+    return files
+
+
+def agent_changed_files(root: Path, base: str = "HEAD", receipts_dir: str = ".receipts") -> list[str]:
+    """`changed_files`, minus files that were already changed at session start and are untouched since."""
+    files = changed_files(root, base)
+    try:
+        before = json.loads((root / receipts_dir / PREEXISTING_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return files
+    return [f for f in files if f not in before or before[f] != _file_hash(root / f)]
 
 
 def change_fingerprint(root: Path, base: str = "HEAD") -> str:

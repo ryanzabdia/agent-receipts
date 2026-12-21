@@ -294,3 +294,31 @@ def test_ui_check_finds_element_and_saves_screenshot(tmp_path):
     assert by_id["buy"].status.value == "proven", by_id["buy"].summary
     assert by_id["gone"].status.value == "failed"
     assert (root / ".receipts" / "evidence" / "buy.png").is_file()
+
+
+# ---- files changed before the session -----------------------------------------
+
+def test_preexisting_changes_are_not_blamed_on_the_agent(tmp_path):
+    import io, json as _json
+    from agent_receipts import hook
+    root = make_repo(tmp_path, {"a.txt": "x\n"})
+    (root / "notes.txt").write_text("my own scratch file\n")         # untracked before the session
+    (root / "a.txt").write_text("edited by the user\n")              # dirty before the session
+    stdin = sys.stdin
+    try:
+        sys.stdin = io.StringIO(_json.dumps({"cwd": str(root), "source": "startup"}))
+        hook.main_session_start()
+    finally:
+        sys.stdin = stdin
+    (root / "b.txt").write_text("the agent's change\n")
+    write_claims(root, {"task": "t", "claims": [{"id": "s", "type": "scope", "text": "Only b", "allow": ["b.txt"]}]})
+    assert pipeline.run(root, record=False).results[0].evidence.status.value == "proven"
+    (root / "notes.txt").write_text("the agent touched this too\n")  # now it is the agent's change
+    r = pipeline.run(root, record=False).results[0].evidence
+    assert r.status.value == "failed" and "notes.txt" in r.summary
+
+
+def test_session_start_on_clean_repo_writes_nothing(tmp_path):
+    root = make_repo(tmp_path, {"a.txt": "x\n"})
+    from agent_receipts import gitutil
+    assert gitutil.snapshot_preexisting(root) == [] and not (root / ".receipts").exists()

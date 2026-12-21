@@ -154,8 +154,9 @@ def main(argv: list[str] | None = None) -> int:
     b.set_defaults(fn=cmd_bench)
 
     h = sub.add_parser("hook", help="entry points for agent hooks")
-    h.add_argument("event", choices=["stop"])
-    h.set_defaults(fn=lambda a: __import__("agent_receipts.hook", fromlist=["main_stop"]).main_stop())
+    h.add_argument("event", choices=["stop", "session-start"])
+    h.set_defaults(fn=lambda a: getattr(__import__("agent_receipts.hook", fromlist=["hook"]),
+                                        "main_stop" if a.event == "stop" else "main_session_start")())
 
     a = p.parse_args(argv)
     try:

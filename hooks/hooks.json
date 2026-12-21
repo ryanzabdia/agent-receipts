@@ -1,5 +1,5 @@
 {
-  "description": "Checks the agent's claims only when it tries to finish. Never runs mid-work.",
+  "description": "Notes already-changed files at session start, and checks the agent's claims only when it tries to finish.",
   "hooks": {
     "Stop": [
       {
@@ -8,6 +8,17 @@
             "type": "command",
             "command": "python \"${CLAUDE_PLUGIN_ROOT}/scripts/receipts.py\" hook stop",
             "timeout": 900
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PLUGIN_ROOT}/scripts/receipts.py\" hook session-start",
+            "timeout": 30
           }
         ]
       }

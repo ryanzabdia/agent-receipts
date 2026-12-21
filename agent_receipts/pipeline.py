@@ -59,7 +59,7 @@ def stage_policy(cf: ClaimsFile, cfg: config_mod.Config, root: Path) -> list[tup
         c = Claim(id=f"team-{check['name']}", type=check["type"], text=text, params=params, team=True)
         out.append((c, Evidence(Status.SKIPPED, "prover disabled in receipts.toml")
                     if c.type in cfg.disabled_provers else None))
-    has_changes = gitutil.is_repo(root) and bool(gitutil.changed_files(root, cf.base))
+    has_changes = gitutil.is_repo(root) and bool(gitutil.agent_changed_files(root, cf.base, cfg.receipts_dir))
     if has_changes:
         present = {c.type for c in cf.claims} | {ch["type"] for ch in cfg.checks}
         for t in cfg.require_when_changed:
