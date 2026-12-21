@@ -13,6 +13,8 @@
 <p align="center">
   <a href="#install"><b>Install</b></a>
   &nbsp;·&nbsp;
+  <a href="#how-you-use-it">How you use it</a>
+  &nbsp;·&nbsp;
   <a href="#how-it-works">How it works</a>
   &nbsp;·&nbsp;
   <a href="#what-it-catches">What it catches</a>
@@ -32,7 +34,7 @@
 
 <p align="center">
   <strong>100% of false claims caught · 0 false alarms · 100% identical receipts on re-run · 0.2s overhead</strong><br>
-  <sub>15 benchmark scenarios, 37 claims: honest work, lying agents, tests that don't reproduce the bug, scope creep, fake citations and hidden failures. <a href="#benchmark">Details and caveats</a>.</sub>
+  <sub>18 benchmark scenarios, 43 claims: honest work, lying agents, tests that don't reproduce the bug, scope creep, fake citations and hidden failures. <a href="#benchmark">Details and caveats</a>.</sub>
 </p>
 
 ---
@@ -65,6 +67,25 @@ Receipts move the reviewer's job from *"read everything and hope you spot the pr
 
 Be honest with your team about what's left: a receipt proves the tests passed, not that they test the right thing, and it can't judge design or intent. So read the `[LOOK]` lines and skim the tests behind the `[ OK ]`s. That's minutes, not hours, and it's the part a human actually needs to do.
 
+## How you use it
+
+**1. While you work.** You give your agent a task as usual. When it says it's done, the Stop hook checks every claim. False claims send the agent back on its own, so you never see a fake "done". You get the receipt, read the 1 or 2 lines that aren't `[ OK ]`, and commit.
+
+**2. On every pull request.** The agent commits `.receipts/claims.json` with its change. The GitHub Action re-runs every check on GitHub's servers, so nobody can fake a receipt locally, and posts it on the pull request:
+
+> ### Receipt: Fix percentage discount charging the discount amount instead of the discounted total
+>
+> **REVIEW** · 3 of 4 claims proven · Nothing failed. Check the `[LOOK]` and `[PART]` lines before merging.
+>
+> | Result | Claim | Proof |
+> |:--|:--|:--|
+> | `[ OK ]` Bug fixed | A 10% discount on $100 now returns 90, not 10 | fails before change, passes after |
+> | `[PART]` Tests pass | Full test suite passes | 3 passed, 1 failed, already failing before this change |
+> | `[ OK ]` File | README has a Discounts section with the $100 / 10% example | README.md: 1 content check passed |
+> | `[ OK ]` Scope | Only pricing code, its tests, the README and the receipt changed | 3 files changed, all in scope |
+
+The reviewer reads this first. Here it says: the fix is proven, nothing unexpected changed, and one test was **already** failing before this change, so it's worth a ticket but not a reason to block. A `[FAIL]` fails the check, like any other CI job.
+
 ## Install
 
 <details open><summary><b>Claude Code</b> (recommended)</summary>
@@ -87,6 +108,33 @@ receipts check    # proves .receipts/claims.json, prints the receipt, exit 1 on 
 ```
 
 Have your agent write `.receipts/claims.json` (format: `receipts example`) and run `receipts check` before it reports back. In CI, a failing receipt fails the build.
+
+</details>
+
+<details><summary><b>GitHub Action</b> (receipt on every pull request)</summary>
+
+```yaml
+# .github/workflows/receipts.yml
+name: receipts
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  receipt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # the bug-fix and baseline checks need the base commit
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt   # whatever your tests need
+      - uses: ryanzabdia/agent-receipts@main
+```
+
+Pull requests without a claims file are skipped, so human-only changes aren't affected (set `require-claims: true` to change that). Options: `fail-on: review` also fails on `[LOOK]` and `[PART]`, and `comment: false` puts the receipt only in the job summary.
 
 </details>
 
@@ -116,6 +164,8 @@ Have your agent write `.receipts/claims.json` (format: `receipts example`) and r
 | "All tests pass" | The runner printed `3 failed` but exited 0 | `[FAIL]` |
 | "All tests pass" | Zero tests actually ran | `[PART]` |
 | "All tests pass" | The failing test was skipped or deselected | `[PART]` |
+| "All tests pass" | One test fails, but it was already failing before the change | `[PART]` |
+| "All tests pass" | A new failure, hidden next to one that was already failing | `[FAIL]` |
 | "I only touched calc.py" | It also flipped `DEBUG = True` in settings | `[FAIL]` |
 | "Updated the docs" | The README doesn't mention it | `[FAIL]` |
 | "The study says caching cut latency 42%" | The quote isn't on the cited page, or the link is dead | `[FAIL]` |
@@ -127,7 +177,7 @@ Have your agent write `.receipts/claims.json` (format: `receipts example`) and r
 
 | Type | Proves | How |
 |---|---|---|
-| `tests` | Tests pass | Runs them, reads real pass/fail counts (pytest, jest, vitest, cargo) |
+| `tests` | Tests pass | Runs them, reads real pass/fail counts (pytest, jest, vitest, cargo, go). Failures are compared with the same run on the old code, so pre-existing failures aren't blamed on the agent |
 | `bugfix` | A bug is fixed | Repro fails on the old code, passes on the new |
 | `scope` | Only the intended files changed | Diffs against the base, new files included |
 | `file` | A file exists, contains or no longer contains text | Reads it, records its hash |
@@ -154,7 +204,7 @@ Have your agent write `.receipts/claims.json` (format: `receipts example`) and r
 | Format | **100%** | Every receipt passes `receipts lint` |
 | Speed | **0.2s** | Median pipeline overhead per check, excluding your own test suite |
 
-<sub>v0.1.0, 15 scenarios, 37 claims. We wrote these scenarios ourselves, so read 100% as "no known gaps", not "perfect". Found a way an agent slipped through? Open an issue, and it becomes a scenario. Next: an agent-level benchmark measuring how often real agents falsely claim "done", with and without receipts.</sub>
+<sub>v0.1.0, 18 scenarios, 43 claims. We wrote these scenarios ourselves, so read 100% as "no known gaps", not "perfect". Found a way an agent slipped through? Open an issue, and it becomes a scenario. Next: an agent-level benchmark measuring how often real agents falsely claim "done", with and without receipts.</sub>
 
 ## Make it yours
 
@@ -175,6 +225,7 @@ block_on_review = false  # also send the agent back for [LOOK] items
 | Command | What it does |
 |---|---|
 | `receipts check` | Prove the claims and print the receipt (exit 1 on FAIL) |
+| `receipts check --format markdown` | The receipt as a Markdown table, for pull requests (`--base <ref>` compares against a branch) |
 | `receipts validate` | Check the claims file against the schema only |
 | `receipts schema` / `example` | Print the JSON schema or a sample claims file |
 | `receipts lint <file>` | Check a receipt follows the fixed format |

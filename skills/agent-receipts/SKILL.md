@@ -14,6 +14,12 @@ You are not done when you think you are done. You are done when your claims are 
 3. Check yourself: run `receipts check`. If it isn't installed, stop once: the hook replies with
    the exact command to use. Fix anything marked [FAIL] or [PART], then check again.
 4. Stop. The Stop hook re-runs the same check. If anything fails, you are sent back with the receipt.
+5. Keep `.receipts/claims.json` with the change (commit it if you commit). CI re-checks it on the
+   pull request and posts the receipt for the reviewer.
+
+When you report back, don't restate the receipt in your own words: the user sees the real receipt
+right after your message. Mention only what the receipt can't show, such as decisions you need
+from them.
 
 Do not write the receipt yourself and do not paste test output as proof. The tool runs every
 check itself; only what it observes counts.
@@ -60,8 +66,10 @@ below are rejected. `receipts schema` prints the full schema.
   test so it reproduces the bug; list new test files in `test_files`.
 - `scope` must list every file you meant to change. Surprise edits fail it. Generated files
   (`__pycache__`, `.pytest_cache`, `node_modules` and similar) are ignored, so don't list or delete them.
-- `tests` must run the real suite. Skipping or deselecting tests turns the claim into [PART]. If a
-  test was already failing before you started, say so in a `judgment` claim; don't hide it.
+- `tests` must run the **full** suite. Never skip or deselect tests: that turns the claim into
+  [PART]. Tests that were already failing before your change are detected automatically (the tool
+  runs the same command on the old code) and shown as "already failing", without blaming you.
+  Only new failures make the claim [FAIL].
 - `citation` quotes must be exact words from the page, not a paraphrase.
 - Use `judgment` only for real judgment calls (naming, design choices). It shows as [LOOK] so the
   human knows exactly what to look at. Never use it to dodge a check you could run.
