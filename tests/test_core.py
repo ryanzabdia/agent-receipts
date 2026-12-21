@@ -216,3 +216,42 @@ def test_failing_test_names():
     assert failing_tests("  ✕ adds numbers (3 ms)") == {"adds numbers"}
     assert failing_tests("12 passed") == set()
 
+
+def test_markdown_receipt(tmp_path):
+    root = make_repo(tmp_path, {"a.txt": "x | y\n"})
+    write_claims(root, {"task": "t", "claims": [
+        {"id": "a", "type": "file", "text": "a has a | pipe", "path": "a.txt", "contains": "|"},
+        {"id": "b", "type": "judgment", "text": "Nice"}]})
+    r = pipeline.run(root, record=False)
+    md = render.render_markdown(r.claims_file.task, r.results, r.receipt_id)
+    assert md.startswith(render.MARKER)
+    assert "**REVIEW**" in md and "| `[ OK ]` File | a has a \\| pipe |" in md
+    assert md == render.render_markdown(r.claims_file.task, r.results, r.receipt_id)
+
+
+def test_base_override_checks_committed_changes(tmp_path):
+    root = make_repo(tmp_path, {"a.txt": "x\n"})
+    base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True).stdout.strip()
+    (root / "a.txt").write_text("y\n")
+    (root / "b.txt").write_text("surprise\n")
+    subprocess.run([*GIT, "add", "-A"], cwd=root, check=True)
+    subprocess.run([*GIT, "commit", "-q", "-m", "change"], cwd=root, check=True)
+    write_claims(root, {"task": "t", "claims": [{"id": "s", "type": "scope", "text": "Only a", "allow": ["a.txt"]}]})
+    assert pipeline.run(root, record=False).results[0].evidence.status.value == "partial"  # vs HEAD: nothing changed
+    r = pipeline.run(root, record=False, base=base)
+    assert r.results[0].evidence.status.value == "failed" and "b.txt" in r.results[0].evidence.summary
+
+
+def test_cli_fail_on_review(tmp_path):
+    from agent_receipts.cli import main
+    root = make_repo(tmp_path, {"a.txt": "x\n"})
+    write_claims(root, {"task": "t", "claims": [{"id": "b", "type": "judgment", "text": "Nice"}]})
+    out = tmp_path / "r.md"
+    assert main(["check", "--root", str(root), "--no-record", "--format", "markdown", "--output", str(out)]) == 0
+    assert out.read_text(encoding="utf-8").startswith(render.MARKER)
+    assert main(["check", "--root", str(root), "--no-record", "--fail-on", "review", "--output", str(out)]) == 1
+
+
+def test_shorten_cuts_at_word_boundary():
+    assert render.shorten("Fix percentage discount charging the discount amount instead of the total", 40) == \
+        "Fix percentage discount charging the..."

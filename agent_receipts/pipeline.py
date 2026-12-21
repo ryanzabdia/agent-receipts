@@ -140,7 +140,9 @@ def write_evidence(run: Run, rdir: Path) -> Path:
 
 # ---- driver ---------------------------------------------------------------
 
-def run(root: Path, claims_path: Path | None = None, record: bool = True, ascii_only: bool = True) -> Run:
+def run(root: Path, claims_path: Path | None = None, record: bool = True, ascii_only: bool = True,
+        base: str | None = None) -> Run:
+    """Run the pipeline. `base` overrides the claims file's base ref (CI passes the pull request's base)."""
     root = root.resolve()
     r = Run(root=root)
 
@@ -158,6 +160,8 @@ def run(root: Path, claims_path: Path | None = None, record: bool = True, ascii_
             r.trace.append(("load", "ok"))
         r.trace.append((stage, f"stopped: {len(e.errors)} error(s)"))
         return r
+    if base:
+        cf.base = base
     r.claims_file = cf
     r.trace.append(("load", f"{len(cf.claims)} claim(s) from {path.name}"))
     r.trace.append(("validate", "ok"))

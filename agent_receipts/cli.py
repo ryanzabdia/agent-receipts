@@ -33,16 +33,27 @@ def _out(text: str) -> None:
 
 
 def cmd_check(a) -> int:
-    run = pipeline.run(Path(a.root), Path(a.claims) if a.claims else None, record=not a.no_record, ascii_only=not a.emoji)
-    if a.json:
-        _out(json.dumps(pipeline.to_json(run), indent=2) + "\n")
+    fmt = "json" if a.json else a.format
+    run = pipeline.run(Path(a.root), Path(a.claims) if a.claims else None, record=not a.no_record,
+                       ascii_only=not a.emoji, base=a.base)
+    if fmt == "json":
+        text = json.dumps(pipeline.to_json(run), indent=2) + "\n"
     elif run.errors:
-        _out("Claims file does not match the schema:\n" + "".join(f"  - {e}\n" for e in run.errors))
+        text = "Claims file does not match the schema:\n" + "".join(f"  - {e}\n" for e in run.errors)
+        if fmt == "markdown":
+            text = render.MARKER + "\n### Receipt: claims file is invalid\n\n" + "".join(f"- {e}\n" for e in run.errors)
+    elif fmt == "markdown":
+        text = render.render_markdown(run.claims_file.task, run.results, run.receipt_id)
     else:
-        _out(run.receipt)
+        text = run.receipt
+    if a.output:
+        Path(a.output).write_text(text, encoding="utf-8")
+    else:
+        _out(text)
     if run.errors:
         return 3
-    return 1 if run.verdict and run.verdict.value == "FAIL" else 0
+    failing = {"FAIL"} if a.fail_on == "fail" else {"FAIL", "REVIEW"}
+    return 1 if run.verdict and run.verdict.value in failing else 0
 
 
 def cmd_validate(a) -> int:
@@ -85,8 +96,8 @@ def cmd_init(a) -> int:
     (root / ".receipts").mkdir(exist_ok=True)
     gi = root / ".receipts" / ".gitignore"
     if not gi.exists():
-        gi.write_text("# receipts are build output; keep only the ledger under version control if you want history\n"
-                      "*\n!.gitignore\n!ledger.jsonl\n", encoding="utf-8")
+        gi.write_text("# Commit claims.json with each change so CI can re-check it. The rest is local output.\n"
+                      "*\n!.gitignore\n!claims.json\n", encoding="utf-8")
     _out("created .receipts/\n\nNext: install the Claude Code plugin (see README) so the agent must prove its work.\n")
     return 0
 
@@ -104,7 +115,13 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("check", help="prove the claims and print the receipt")
     c.add_argument("--root", default=".")
     c.add_argument("--claims", help="claims file (default from receipts.toml)")
-    c.add_argument("--json", action="store_true", help="machine-readable output")
+    c.add_argument("--format", choices=["text", "markdown", "json"], default="text",
+                   help="text (terminal), markdown (pull requests) or json")
+    c.add_argument("--json", action="store_true", help="same as --format json")
+    c.add_argument("--base", help="git ref to compare against, overriding the claims file (for CI)")
+    c.add_argument("--output", help="write the receipt to this file instead of printing it")
+    c.add_argument("--fail-on", choices=["fail", "review"], default="fail",
+                   help="exit 1 on FAIL only (default), or on REVIEW too")
     c.add_argument("--emoji", action="store_true", help="use emoji instead of [ OK ] tags")
     c.add_argument("--no-record", action="store_true", help="don't write evidence or ledger")
     c.set_defaults(fn=cmd_check)
