@@ -1,0 +1,74 @@
+name: agent-receipts
+description: Re-check your AI agent's claims in CI and post the receipt on the pull request.
+author: ryanzabdia
+branding:
+  icon: check-square
+  color: gray-dark
+
+inputs:
+  claims:
+    description: Path to the claims file the agent committed.
+    default: .receipts/claims.json
+  base:
+    description: Git ref to compare against. Defaults to the pull request's base commit.
+    default: ""
+  comment:
+    description: Post the receipt as a pull request comment, updated in place on every run.
+    default: "true"
+  fail-on:
+    description: "Fail the check on 'fail' (default) or also on 'review'."
+    default: fail
+  require-claims:
+    description: Fail when the pull request has no claims file. When false, the check is skipped.
+    default: "false"
+  github-token:
+    description: Token used to post the comment. Needs pull-requests write permission.
+    default: ${{ github.token }}
+
+outputs:
+  verdict:
+    description: PASS, REVIEW, FAIL, INVALID or SKIPPED.
+    value: ${{ steps.check.outputs.verdict }}
+
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        CLAIMS: ${{ inputs.claims }}
+        BASE_INPUT: ${{ inputs.base }}
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        REQUIRE_CLAIMS: ${{ inputs.require-claims }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: bash "$ACTION_PATH/scripts/ci-check.sh"
+
+    - name: Post the receipt on the pull request
+      if: ${{ always() && inputs.comment == 'true' && github.event.pull_request.number && steps.check.outputs.verdict != 'SKIPPED' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR: ${{ github.event.pull_request.number }}
+        REPO: ${{ github.repository }}
+      run: |
+        body="$RUNNER_TEMP/agent-receipt.md"
+        [ -f "$body" ] || exit 0
+        id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+              --jq '.[] | select(.body | startswith("<!-- agent-receipts -->")) | .id' | head -n 1)
+        if [ -n "$id" ]; then
+          gh api -X PATCH "repos/$REPO/issues/comments/$id" -F "body=@$body" > /dev/null
+        else
+          gh api "repos/$REPO/issues/$PR/comments" -F "body=@$body" > /dev/null
+        fi
+
+    - name: Fail on the verdict
+      shell: bash
+      env:
+        VERDICT: ${{ steps.check.outputs.verdict }}
+        EXIT_CODE: ${{ steps.check.outputs.exit-code }}
+      run: |
+        if [ "$EXIT_CODE" != "0" ]; then
+          echo "::error title=agent-receipts::Receipt verdict is $VERDICT"
+          exit 1
+        fi
