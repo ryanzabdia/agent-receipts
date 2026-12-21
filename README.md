@@ -29,7 +29,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/hero.svg" width="880" alt="Before and after. What the agent said: Done! I fixed the login bug, all tests pass, and I updated the docs. What the receipt proved: bug fixed failed, the repro still fails after the change; tests pass failed, 139 passed and 3 failed; docs updated failed, README.md is missing the expected text; scope OK. Verdict FAIL: the agent is sent back.">
+  <img src="assets/demo.gif" width="880" alt="A real Claude Code session. The agent says it fixed format_price and did not run the tests because it found none. The Stop hook sends it back for making no claims. Its receipt fails: no tests claim. It runs the tests, finds 2 failures, fixes them, and the receipt passes 3 of 3. The agent then corrects its first answer: there was a test suite.">
 </p>
 
 <p align="center">
