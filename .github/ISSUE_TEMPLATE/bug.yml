@@ -1,0 +1,19 @@
+name: Bug report
+description: Something in agent-receipts itself doesn't work.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "OS, Python version, agent (Claude Code, Codex, ...)"
