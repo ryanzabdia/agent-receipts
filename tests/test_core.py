@@ -255,3 +255,27 @@ def test_cli_fail_on_review(tmp_path):
 def test_shorten_cuts_at_word_boundary():
     assert render.shorten("Fix percentage discount charging the discount amount instead of the total", 40) == \
         "Fix percentage discount charging the..."
+
+
+# ---- team checks ------------------------------------------------------------
+
+def test_team_checks_always_run_and_are_labelled(tmp_path):
+    root = make_repo(tmp_path, {"a.txt": "x\n"})
+    (root / "receipts.toml").write_text(
+        '[policy]\nrequire_when_changed = []\n\n[checks.hello]\ncommand = "echo hello"\ncontains = "hello"\n')
+    write_claims(root, {"task": "t", "claims": [{"id": "b", "type": "judgment", "text": "Nice"}]})
+    r = pipeline.run(root, record=False)
+    team = [x for x in r.results if x.claim.team]
+    assert len(team) == 1 and team[0].evidence.status.value == "proven"
+    assert "Team check" in r.receipt
+
+
+def test_invalid_team_check_is_reported(tmp_path):
+    from agent_receipts.cli import main
+    root = make_repo(tmp_path, {"a.txt": "x\n"})
+    (root / "receipts.toml").write_text('[checks.Bad_Name]\ncommand = "x"\n\n[checks.ok]\ntype = "nope"\n')
+    write_claims(root, {"task": "t", "claims": [{"id": "b", "type": "judgment", "text": "Nice"}]})
+    r = pipeline.run(root, record=False)
+    assert any("Bad_Name" in e for e in r.errors) and any("type must be" in e for e in r.errors)
+    assert main(["check", "--root", str(root), "--no-record"]) == 3
+

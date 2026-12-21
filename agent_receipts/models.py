@@ -44,6 +44,7 @@ class Claim:
     text: str
     params: dict = field(default_factory=dict)
     synthetic: bool = False  # added by the policy stage, not by the agent
+    team: bool = False       # a team check from receipts.toml: always runs, the agent can't change it
 
 
 @dataclass

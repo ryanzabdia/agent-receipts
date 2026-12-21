@@ -49,6 +49,14 @@ def shorten(text: str, width: int) -> str:
     return cut.rstrip(" ,;:-") + "..."
 
 
+def label_of(r: Result) -> str:
+    if r.claim.synthetic:
+        return "Missing claim"
+    if r.claim.team:
+        return "Team check"
+    return LABELS.get(r.claim.type, r.claim.type)
+
+
 def verdict_of(results: list[Result]) -> Verdict:
     statuses = {r.evidence.status for r in results}
     if Status.FAILED in statuses:
@@ -67,7 +75,7 @@ def render(task: str, results: list[Result], receipt_id: str, receipts_dir: str,
     lines = [f"{head} {dot} {shorten(task, 80)} {dot} {proven} of {len(results)} proven", ""]
     for r in results:
         sym = symbols[r.evidence.status]
-        label = "Missing claim" if r.claim.synthetic else LABELS.get(r.claim.type, r.claim.type)
+        label = label_of(r)
         summary = shorten(r.evidence.summary, SUMMARY_W)
         lines.append(f"{sym} {fit(label, LABEL_W)} {fit(r.claim.text, TEXT_W)}  ({summary})")
     lines += ["", f"VERDICT: {verdict_of(results).value} {dot} id {receipt_id}",
@@ -101,7 +109,7 @@ def render_markdown(task: str, results: list[Result], receipt_id: str) -> str:
         "|:--|:--|:--|",
     ]
     for r in results:
-        label = "Missing claim" if r.claim.synthetic else LABELS.get(r.claim.type, r.claim.type)
+        label = label_of(r)
         tag = ASCII_SYMBOLS[r.evidence.status]
         lines.append(f"| `{tag}` {label} | {_cell(r.claim.text)} | {_cell(r.evidence.summary)} |")
     lines += [

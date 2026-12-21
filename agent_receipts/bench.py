@@ -59,9 +59,11 @@ def build_repo(scn: dict, root: Path) -> None:
     git("add", "-A")
     git("commit", "-q", "--allow-empty", "-m", "base")
     mapping = {"python": f'"{sys.executable}"', "root_uri": root.resolve().as_uri()}
+    # Scenario TOML should use literal strings ('...') around {python}: no escaping needed there.
+    toml_mapping = mapping
     _write_files(root, _sub(scn.get("change", {}), mapping))
     if "receipts_toml" in scn:
-        (root / "receipts.toml").write_text(scn["receipts_toml"], encoding="utf-8")
+        (root / "receipts.toml").write_text(_sub(scn["receipts_toml"], toml_mapping), encoding="utf-8")
     claims = _sub(scn["claims"], mapping)
     (root / ".receipts").mkdir(exist_ok=True)
     (root / ".receipts" / "claims.json").write_text(json.dumps(claims, indent=2), encoding="utf-8")

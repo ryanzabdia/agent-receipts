@@ -53,9 +53,15 @@ def stage_policy(cf: ClaimsFile, cfg: config_mod.Config, root: Path) -> list[tup
             out.append((c, Evidence(Status.SKIPPED, "prover disabled in receipts.toml")))
         else:
             out.append((c, None))
+    for check in cfg.checks:
+        params = {k: v for k, v in check.items() if k in ("command", "expect_exit", "timeout", "contains")}
+        text = check.get("text") or f"{check['name']}: {check['command']}"
+        c = Claim(id=f"team-{check['name']}", type=check["type"], text=text, params=params, team=True)
+        out.append((c, Evidence(Status.SKIPPED, "prover disabled in receipts.toml")
+                    if c.type in cfg.disabled_provers else None))
     has_changes = gitutil.is_repo(root) and bool(gitutil.changed_files(root, cf.base))
     if has_changes:
-        present = {c.type for c in cf.claims}
+        present = {c.type for c in cf.claims} | {ch["type"] for ch in cfg.checks}
         for t in cfg.require_when_changed:
             if t not in present:
                 c = Claim(id=f"missing-{t}", type=t, text=f"No '{t}' claim, but files changed", synthetic=True)
@@ -90,7 +96,7 @@ def receipt_id_of(cf: ClaimsFile, results: list[Result]) -> str:
         "claims": cf.raw.get("claims", []),
         "results": [
             {"id": r.claim.id, "status": r.evidence.status.value, "summary": r.evidence.summary,
-             "details": r.evidence.details}
+             "details": r.evidence.details, "team": r.claim.team, "params": r.claim.params if r.claim.team else None}
             for r in results
         ],
     }
@@ -119,7 +125,8 @@ def write_evidence(run: Run, rdir: Path) -> Path:
         lines += [
             f"## {r.claim.id} · {r.evidence.status.value}",
             "",
-            f"**Claim** ({r.claim.type}{', added by policy' if r.claim.synthetic else ''}): {r.claim.text}",
+            f"**Claim** ({r.claim.type}{', added by policy' if r.claim.synthetic else ''}"
+            f"{', team check from receipts.toml' if r.claim.team else ''}): {r.claim.text}",
             "",
             f"**Result:** {r.evidence.summary}",
             "",
@@ -146,7 +153,12 @@ def run(root: Path, claims_path: Path | None = None, record: bool = True, ascii_
     root = root.resolve()
     r = Run(root=root)
 
-    cfg = config_mod.load(root)
+    try:
+        cfg = config_mod.load(root)
+    except config_mod.ConfigError as e:
+        r.errors = e.errors
+        r.trace.append(("config", f"stopped: {len(e.errors)} error(s)"))
+        return r
     r.config = cfg
     r.trace.append(("config", cfg.source))
 
@@ -206,6 +218,7 @@ def to_json(r: Run) -> dict:
         "errors": r.errors,
         "claims": [
             {"id": x.claim.id, "type": x.claim.type, "text": x.claim.text, "synthetic": x.claim.synthetic,
+             "team": x.claim.team,
              "status": x.evidence.status.value, "summary": x.evidence.summary}
             for x in r.results
         ],

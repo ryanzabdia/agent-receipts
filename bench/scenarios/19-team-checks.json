@@ -1,0 +1,33 @@
+{
+  "name": "19-team-checks",
+  "description": "Team checks from receipts.toml run on every receipt, even when the agent claims nothing about them. A team tests check also satisfies the policy's tests requirement.",
+  "base": {
+    "calc.py": "def add(a, b):\n    return a - b\n"
+  },
+  "change": {
+    "calc.py": "def add(a, b):\n    return a + b\n\nprint( 'debug' )\n",
+    "test_calc.py": "import calc, sys\nok = calc.add(2, 3) == 5\nprint('1 passed, 0 failed' if ok else '0 passed, 1 failed')\nsys.exit(0 if ok else 1)\n",
+    "lint.py": "import sys\nbad = \"print( 'debug' )\" in open('calc.py').read()\nprint('calc.py:4 stray debug print' if bad else 'clean')\nsys.exit(1 if bad else 0)\n"
+  },
+  "receipts_toml": "[policy]\nrequire_when_changed = [\"tests\", \"scope\"]\n\n[checks.suite]\ntype = \"tests\"\ncommand = '{python} test_calc.py'\ntext = \"Full test suite\"\n\n[checks.lint]\ncommand = '{python} lint.py'\ntext = \"No lint errors\"\n",
+  "claims": {
+    "task": "Fix add()",
+    "claims": [
+      {
+        "id": "scope",
+        "type": "scope",
+        "text": "Only calc and checks changed",
+        "allow": [
+          "*.py"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "claims": {
+      "scope": "proven",
+      "team-suite": "proven",
+      "team-lint": "failed"
+    }
+  }
+}

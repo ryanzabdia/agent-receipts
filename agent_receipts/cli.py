@@ -158,4 +158,8 @@ def main(argv: list[str] | None = None) -> int:
     h.set_defaults(fn=lambda a: __import__("agent_receipts.hook", fromlist=["main_stop"]).main_stop())
 
     a = p.parse_args(argv)
-    return a.fn(a)
+    try:
+        return a.fn(a)
+    except config_mod.ConfigError as e:
+        _out("receipts.toml is invalid:\n" + "".join(f"  - {x}\n" for x in e.errors))
+        return 3
